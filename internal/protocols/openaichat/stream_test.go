@@ -1,6 +1,7 @@
 package openaichat
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -10,7 +11,137 @@ import (
 
 	"github.com/894x/llm-test-studio/internal/protocol"
 	"github.com/894x/llm-test-studio/internal/protocols/runtime"
+	"github.com/894x/llm-test-studio/internal/testspec"
 )
+
+func TestExecuteStreamNullTextDeltas(t *testing.T) {
+	// Match the content-or-reasoning check in the built-in stream integrity case.
+	assertions := []testspec.Assertion{{ID: "stream-output", Any: []testspec.Assertion{
+		{ID: "visible", Source: "text", Operator: "non_empty", Transform: "trim"},
+		{ID: "reasoning", Source: "response", Pointer: "/choices/0/message/reasoning_content",
+			Operator: "non_empty", Transform: "trim"},
+	}}}
+	for _, test := range []struct {
+		name          string
+		deltas        []string
+		finishDelta   string
+		wantMessage   string
+		wantText      string
+		wantReasoning float64
+		wantVerdict   testspec.VerdictStatus
+	}{
+		{
+			name:          "reasoning only",
+			deltas:        []string{`{"content":null,"reasoning_content":"Think"}`, `{"reasoning_content":"ing"}`},
+			finishDelta:   `{"content":null,"reasoning_content":null}`,
+			wantMessage:   `{"content":null,"reasoning_content":"Thinking"}`,
+			wantReasoning: 1,
+			wantVerdict:   testspec.VerdictPassed,
+		},
+		{
+			name:        "visible only",
+			deltas:      []string{`{"content":"Hel"}`, `{"content":"lo"}`},
+			finishDelta: `{"content":null}`,
+			wantMessage: `{"content":"Hello"}`,
+			wantText:    "Hello",
+			wantVerdict: testspec.VerdictPassed,
+		},
+		{
+			name:          "reasoning alias and visible output",
+			deltas:        []string{`{"reasoning":"Think"}`, `{"reasoning":"ing","content":"OK"}`},
+			finishDelta:   `{"reasoning":null,"content":null}`,
+			wantMessage:   `{"content":"OK","reasoning":"Thinking"}`,
+			wantText:      "OK",
+			wantReasoning: 1,
+			wantVerdict:   testspec.VerdictPassed,
+		},
+		{
+			name:        "explicit null without prior text",
+			finishDelta: `{"content":null,"reasoning_content":null,"reasoning":null}`,
+			wantMessage: `{"content":null,"reasoning":null,"reasoning_content":null}`,
+			wantVerdict: testspec.VerdictFailed,
+		},
+		{
+			name:        "empty and omitted values",
+			deltas:      []string{`{"content":"","reasoning_content":""}`},
+			finishDelta: `{"reasoning_content":null}`,
+			wantMessage: `{"content":"","reasoning_content":null}`,
+			wantVerdict: testspec.VerdictFailed,
+		},
+		{
+			name: "unrelated and nested null values still overwrite",
+			deltas: []string{
+				`{"refusal":"old","metadata":{"content":"old"},"tool_calls":[{"index":0,"id":"call",` +
+					`"type":"function","function":{"name":"lookup","content":"old","arguments":"{"}}]}`,
+				`{"refusal":null,"metadata":{"content":null},"tool_calls":[{"index":0,` +
+					`"function":{"content":null,"arguments":"}"}}]}`,
+			},
+			finishDelta: `{}`,
+			wantMessage: `{"metadata":{"content":null},"refusal":null,"tool_calls":[{"function":` +
+				`{"arguments":"{}","content":null,"name":"lookup"},"id":"call","index":0,"type":"function"}]}`,
+			wantVerdict: testspec.VerdictFailed,
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			const chunk = `{"id":"chat-1","model":"model","choices":[{"index":0,"delta":`
+			const usage = `{"prompt_tokens":2,"completion_tokens":3,"total_tokens":5}`
+			var stream strings.Builder
+			for _, delta := range test.deltas {
+				stream.WriteString("data: " + chunk + delta + "}]}\n\n")
+			}
+			finish := chunk + test.finishDelta + `,"finish_reason":"stop"}]}`
+			stream.WriteString("data: " + finish + "\n\n")
+			stream.WriteString(`data: {"choices":[],"usage":` + usage + "}\n\n")
+			stream.WriteString("data: [DONE]\n\n")
+
+			driver := New()
+			spec := driver.Descriptor().DefaultSpec
+			spec.Request.Body = json.RawMessage(`{"messages":[{"role":"user","content":"Hello"}],"stream":true}`)
+			observation := driver.Execute(context.Background(), runtime.Execution{
+				Spec: spec,
+				Transport: moduleTransport(func(context.Context, runtime.Request) (runtime.Response, error) {
+					return runtime.Response{Started: time.Now(), HTTP: &http.Response{
+						StatusCode: http.StatusOK,
+						Header:     http.Header{"Content-Type": []string{"text/event-stream"}},
+						Body:       io.NopCloser(strings.NewReader(stream.String())),
+					}}, nil
+				}),
+			})
+			if verdict := testspec.Evaluate(assertions, observation); verdict.Status != test.wantVerdict {
+				t.Errorf("stream output verdict = %s, want %s: %s", verdict.Status, test.wantVerdict, observation.Response)
+			}
+			var response struct {
+				Choices []struct {
+					Message json.RawMessage `json:"message"`
+				} `json:"choices"`
+			}
+			if err := json.Unmarshal(observation.Response, &response); err != nil || len(response.Choices) != 1 {
+				t.Fatalf("invalid observed response: %s (%v)", observation.Response, err)
+			}
+			if got := string(response.Choices[0].Message); got != test.wantMessage {
+				t.Errorf("message = %s, want %s", got, test.wantMessage)
+			}
+			if observation.Text == nil || *observation.Text != test.wantText {
+				t.Errorf("observed text = %v, want %q", observation.Text, test.wantText)
+			}
+			if got := observation.Metrics["reasoning_visible"]; got != test.wantReasoning {
+				t.Errorf("reasoning_visible = %v, want %v", got, test.wantReasoning)
+			}
+			if observation.StreamCompleted == nil || !*observation.StreamCompleted || len(observation.Issues) != 0 {
+				t.Fatalf("expected a complete stream without issues: %+v", observation)
+			}
+			if observation.Metrics[protocol.StreamFinalUsageMetric] != 1 || observation.Metrics["total_tokens"] != 5 {
+				t.Errorf("final usage was not recorded: %v", observation.Metrics)
+			}
+			if len(observation.Exchanges) != 1 || len(observation.Exchanges[0].Events) != len(test.deltas)+2 {
+				t.Fatalf("expected one exchange with all JSON events: %+v", observation.Exchanges)
+			}
+			if got := string(observation.Exchanges[0].Events[len(test.deltas)]); got != finish {
+				t.Errorf("raw finish event = %s, want %s", got, finish)
+			}
+		})
+	}
+}
 
 func TestStreamFinalUsagePlacement(t *testing.T) {
 	content := `{"choices":[{"index":0,"delta":{"content":"OK"}}]}`

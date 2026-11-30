@@ -203,7 +203,7 @@ func (state *streamState) consume(event map[string]any, response runtime.Respons
 		if text, ok := delta["content"].(string); ok && index == 0 {
 			state.text.WriteString(text)
 		}
-		mergeDelta(message, delta)
+		mergeDelta(message, delta, true)
 	}
 	separateFinalUsage := emptyChoices && state.finished
 	if hasUsage && (separateFinalUsage || finishedInEvent) {
@@ -221,9 +221,19 @@ func hasContent(delta map[string]any) bool {
 	return len(tools) > 0
 }
 
-func mergeDelta(target map[string]any, delta map[string]any) {
+func mergeDelta(target map[string]any, delta map[string]any, messageDelta bool) {
 	for key, raw := range delta {
 		switch value := raw.(type) {
+		case nil:
+			// A null text delta contributes no fragment to the accumulated message.
+			previous, _ := target[key].(string)
+			if messageDelta && previous != "" {
+				switch key {
+				case "content", "reasoning_content", "reasoning":
+					continue
+				}
+			}
+			target[key] = nil
 		case string:
 			if key == "role" || key == "id" || key == "type" {
 				target[key] = value
@@ -237,7 +247,7 @@ func mergeDelta(target map[string]any, delta map[string]any) {
 				nested = map[string]any{}
 				target[key] = nested
 			}
-			mergeDelta(nested, value)
+			mergeDelta(nested, value, false)
 		case []any:
 			items, _ := target[key].([]any)
 			if items == nil {
@@ -256,7 +266,7 @@ func mergeDelta(target map[string]any, delta map[string]any) {
 				for len(items) <= index {
 					items = append(items, map[string]any{})
 				}
-				mergeDelta(items[index].(map[string]any), item)
+				mergeDelta(items[index].(map[string]any), item, false)
 			}
 			target[key] = items
 		default:

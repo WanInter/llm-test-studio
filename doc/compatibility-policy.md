@@ -1,5 +1,17 @@
 # Compatibility and data upgrades / 兼容性与数据升级
 
+## 待发布：OpenAI Chat SSE 保留已拼接文本
+
+原生 OpenAI Chat SSE 的 `delta.content`、`delta.reasoning_content` 和已有别名
+`delta.reasoning` 在收到 `null` 时不再清除同一 choice 已拼接的非空字符串。没有
+非空字符串时仍保留显式 `null`，缺省字段不补值；原始 SSE 事件、工具调用和 usage
+处理不变。除模拟流回归外，两条历史流的 16 帧、14 帧已分别离线回放，原有
+14 项、7 项断言均通过。
+
+修复只影响更新后的执行器产生的新观测。远程执行需更新对应 runner；断言定义、任务
+与报告格式、历史结论不变，不需要迁移或新增能力门禁。降级后新观测恢复旧合并行为，
+无需为此修复转换数据。
+
 ## 待发布的 Case 矩阵导出
 
 桌面端的跨渠道与渠道历史矩阵可将当前筛选下的全部行和列保存为 JSON、HTML、PNG 或 PDF。
