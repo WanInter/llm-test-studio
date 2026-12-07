@@ -116,6 +116,114 @@
           ]
         }
       ]
+    },
+    "openai-chat": {
+      "operation": "responses.create",
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Reply with the single word BLUE.",
+          "background": true,
+          "stream": true
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "done",
+          "source": "stream.completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "transform": "trim",
+          "value": "BLUE"
+        },
+        {
+          "id": "terminal_status",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "completed"
+        },
+        {
+          "id": "background",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/background",
+          "value": true
+        },
+        {
+          "id": "id_present",
+          "source": "response",
+          "operator": "non_empty",
+          "pointer": "/id"
+        },
+        {
+          "id": "created_for_same_id",
+          "source": "requests",
+          "pointer": "/0/events",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "created_event",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/type",
+              "value": "response.created"
+            },
+            {
+              "id": "created_id",
+              "source": "item",
+              "operator": "equals",
+              "expected_from": {
+                "source": "response",
+                "pointer": "/id"
+              },
+              "pointer": "/response/id"
+            }
+          ]
+        },
+        {
+          "id": "completed_event",
+          "source": "requests",
+          "pointer": "/0/events",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "completed_type",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/type",
+              "value": "response.completed"
+            },
+            {
+              "id": "completed_id",
+              "source": "item",
+              "operator": "equals",
+              "expected_from": {
+                "source": "response",
+                "pointer": "/id"
+              },
+              "pointer": "/response/id"
+            }
+          ]
+        }
+      ]
     }
   }
 }

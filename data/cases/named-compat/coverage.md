@@ -1,10 +1,10 @@
 # 接口兼容性测试集
 
-58 个原名对应 58 个 Case；每个 `case.json` 可直接查看请求、输入、预期值和断言。CLI key 为 `named_compat.<原名>`，桌面端可按原名搜索 Case，或按「Kimi-Waninter-接口兼容性」搜索 Suite。套件全名为「Kimi-Waninter-接口兼容性 · 主题」，下表列出主题。这里给出的是根据名称构建的定义；编号没有继承外部测试脚本的含义。
+在桌面功能测试中选择 **Kimi-Waninter-接口兼容性 · 全量测试**，绑定同一个模型和网关，即可一次运行全部 58 项。55 项走 Chat Completions，另外 3 项走 Responses；网关、凭据和模型需要支持两种端点。下表按主题解释结果，无需分别启动。每个 `case.json` 提供请求、输入和断言，CLI key 为 `named_compat.<原名>`。编号变体是本测试集的定义。
 
 范围：运行时绑定的 OpenAI 兼容渠道，`POST /v1/chat/completions` 和 `POST /v1/responses`。没有一个参考模型同时承诺所有列出的功能。以下矩阵覆盖给定名称，不代表完整的供应商 API 契约。T1 为短请求，T2 包含准入边界或预期拒绝，T3 为缓存等相对高成本实验。这些用例均非默认 Case。
 
-| Studio Suite | 数量 | 名称和判据 |
+| 主题 | 数量 | 名称和判据 |
 |---|---:|---|
 | 基础对话与流式 | 7 | `normal`、`normal2` 分别使用字符串和文本块；`system_only`、`multi_system`、`multi_turn` 检查指定答案或回放历史中的值。`stream_last_chunk` 检查最后一帧的 `finish_reason` 及 `[DONE]`；`stream_usage_repeated` 检查整条流中恰好一帧非空 usage，且是结束后的独立汇总帧。T1。 |
 | 结构化输出 | 5 | `json_object` / `json_object2` 对比扁平、嵌套的 JSON 业务值；`json_schema` 检查非严格 Schema。`json_schema_strict_with_no_additional` 必须返回严格匹配对象；`json_schema_strict` 仅移除 `additionalProperties:false`，预期明确的 Schema 拒绝。建议在同一模型上成对运行。T1/T2。 |
@@ -25,12 +25,12 @@ go run ./cmd/llm-test-studio audit run --suite openai-chat \
   --model preview --base-url https://example.test/v1 --dry-run --format human
 ```
 
-桌面端按 Suite 运行；CLI 的 `--suite` 是协议，`--case` 可重复指定。一次只绑定一个协议、渠道和模型。先选「基础对话与流式」，再按实际能力选择专题。`--all-cases` 显式包含所选目录和协议下的所有自动用例，包括较贵的缓存和媒体测试。
+CLI 的 `--suite` 是连接协议。要预览整套，将上例的 `--case named_compat.normal` 换为 `--all-cases`，保留 `--cases-root data/cases/named-compat` 与 `--suite openai-chat`。此入口包含全部 58 项，无需再运行一次 `openai-responses`。去掉 `--dry-run` 实测会执行多步对照、缓存和媒体请求；所有步骤都执行时共 98 次 HTTP 请求。
 
 - **模型与分词器**：`max_tokens_max` 的默认值只代表 Case 指定的参考模型；换模型时要一起改 M 和 M+1。`logit_bias` 的 token ID 也与分词器相关。采样参数的准入对照不能证明实际采样分布发生特定改变。
 - **缓存**：使用允许缓存、能返回缓存计数的路由，注意冷启动前提；重复使用同一随机种子或缓存路由变化可能影响命中。单次未命中是这次实验的观测，不能推断整个端点不支持缓存。
 - **供应商扩展**：`min_p`、`top_k`、`repetition_penalty`、推理字段回放、视频及音频 URL 按各 Case 注明的兼容变体验证。在不宣称支持的模型上，不能把这些失败计入其 OpenAI 标准接口缺陷。
-- **版本**：Case schema 3、Suite schema 1；不修改已有 Case/Suite ID 或历史报告，无存储迁移、弃用或移除安排。两项 Chat 分片用例需要支持 `chat_stream_frames` 的 runner；降级后旧目录不会包含新测试。保存计划引用这些用例时，请保留相应版本目录。
+- **版本**：单套件沿用 Case schema 3、Suite schema 1，使用独立的 Suite ID 和原有 58 个 Case ID。v2.0.0 发布的八个 Suite 从可选目录退役，旧计划仍按原 ID、成员和输入解析，历史报告不重算。远程运行全量套件需要支持 `openai_chat_responses_create` 的新版 runner；两项流式检查仍需要 `chat_stream_frames`。无需数据迁移。降级到 v2.0.0 后，新建计划里的全量套件引用不能由旧目录解析；旧版仍可运行它自带的八个套件。
 
 ## 依据
 

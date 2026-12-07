@@ -1,5 +1,11 @@
 # Compatibility and data upgrades / 兼容性与数据升级
 
+## 待发布：全量接口兼容性套件
+
+桌面和 CLI 共用 `openai-chat` 连接下的显式 `responses.create` 操作。它沿用所选模型、凭据和网关前缀，发送原生 Responses 请求并解码 JSON 或 SSE；普通 Chat、`models.list` 和原生 Responses 连接仍按原规则处理。执行包含此操作的远程任务要求 runner 声明 `openai_chat_responses_create`。只执行原生 Responses 定义不需要这项新能力。
+
+v2.0.0 八份 Suite 的原始定义继续按已发布 ID 解析，保留当时的成员、参数绑定和用户覆盖优先级；在支持 v2.0.0 保存引用期间保留，不设移除日期。全量套件使用新 ID，Case/Suite 文件、数据库与历史快照不需迁移。降级后旧版能运行原八套，不能解析引用新套件的计划。验证覆盖快速测试入口一次调度 58 项、模拟网关下的 95 次 Chat / 3 次 Responses 请求，以及旧套件引用与远程能力检查。详见[测试集说明](../data/cases/named-compat/coverage.md)。
+
 ## v2.0.0 OpenAI Chat SSE 保留已拼接文本
 
 原生 OpenAI Chat SSE 的 `delta.content`、`delta.reasoning_content` 和已有别名

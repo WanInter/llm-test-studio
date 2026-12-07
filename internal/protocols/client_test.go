@@ -22,6 +22,7 @@ import (
 func TestProtocolExecutesCompletedAddressesAndSiblingRoutes(t *testing.T) {
 	const chatSpec = `{"inputs":{},"request":{"body":{}},"assertions":[]}`
 	const modelsSpec = `{"operation":"models.list","inputs":{},"request":{"body":{}},"assertions":[]}`
+	const responsesSpec = `{"operation":"responses.create","inputs":{},"request":{"body":{}},"assertions":[]}`
 	const videoSpec = `{"inputs":{},"request":{"body":{"content":[]}},"workflow":{"mode":"wait"},"assertions":[]}`
 	tests := []struct {
 		name, input, spec string
@@ -40,6 +41,16 @@ func TestProtocolExecutesCompletedAddressesAndSiblingRoutes(t *testing.T) {
 			protocol: domain.ProtocolOpenAIChat, paths: []string{"/proxy/chat/completions"}},
 		{name: "model list sibling", input: "/proxy/v1/chat/completions", spec: modelsSpec,
 			protocol: domain.ProtocolOpenAIChat, paths: []string{"/proxy" + protocol.OpenAIModelsPath}},
+		{name: "responses sibling", input: "/proxy/v1/chat/completions/", spec: responsesSpec,
+			protocol: domain.ProtocolOpenAIChat, paths: []string{"/proxy" + protocol.OpenAIResponsesPath}},
+		{name: "versionless responses sibling", input: "/proxy/chat/completions", spec: responsesSpec,
+			protocol: domain.ProtocolOpenAIChat, paths: []string{"/proxy/responses"}},
+		{name: "responses gateway prefix ending in responses", input: "/proxy/responses", spec: responsesSpec,
+			protocol: domain.ProtocolOpenAIChat, paths: []string{"/proxy/responses" + protocol.OpenAIResponsesPath}},
+		{name: "chat gateway prefix ending in responses", input: "/proxy/responses", spec: chatSpec,
+			protocol: domain.ProtocolOpenAIChat, paths: []string{"/proxy/responses" + protocol.OpenAIChatPath}},
+		{name: "model list gateway prefix ending in responses", input: "/proxy/v1/responses", spec: modelsSpec,
+			protocol: domain.ProtocolOpenAIChat, paths: []string{"/proxy/v1/responses" + protocol.OpenAIModelsPath}},
 		{name: "video submit and poll", input: "/proxy" + protocol.SeedancePath, spec: videoSpec,
 			protocol: domain.ProtocolSeedance,
 			paths:    []string{"/proxy" + protocol.SeedancePath, "/proxy" + protocol.SeedancePath + "/task-1"}},
@@ -58,6 +69,10 @@ func TestProtocolExecutesCompletedAddressesAndSiblingRoutes(t *testing.T) {
 						return
 					}
 					io.WriteString(w, `{"id":"task-1","status":"succeeded"}`)
+					return
+				}
+				if test.spec == responsesSpec {
+					io.WriteString(w, `{"status":"completed","output":[]}`)
 					return
 				}
 				io.WriteString(w, `{"choices":[{"message":{"content":"ok"}}]}`)

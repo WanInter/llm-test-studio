@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "key": "openai-chat.named-compat.media",
-  "name": "Kimi-Waninter-接口兼容性 · 多模态与 OCR",
+  "name": "接口兼容性 · 多模态与 OCR",
   "protocol": "openai-chat",
   "description": "按素材内容核对输出。音频 URL 和视频需要兼容相应扩展的模型及外部媒体访问能力。",
   "cases": [

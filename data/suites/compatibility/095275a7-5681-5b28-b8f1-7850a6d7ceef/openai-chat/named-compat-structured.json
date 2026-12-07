@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "key": "openai-chat.named-compat.structured",
-  "name": "Kimi-Waninter-接口兼容性 · 结构化输出",
+  "name": "接口兼容性 · 结构化输出",
   "protocol": "openai-chat",
   "description": "JSON 对象和 Schema，包含显式严格模式正例及对应反例。",
   "cases": [

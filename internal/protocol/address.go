@@ -3,6 +3,7 @@ package protocol
 import (
 	"errors"
 	"net/url"
+	"slices"
 	"strings"
 )
 
@@ -35,6 +36,13 @@ func ResolveAddress(address, requestPath string, knownPaths []RequestPath) (Reso
 	if unsafePath || requestPath == "/" {
 		return ResolvedAddress{}, ErrInvalidAddress
 	}
+	chatResponses := requestPath == OpenAIResponsesPath && slices.ContainsFunc(knownPaths, func(known RequestPath) bool {
+		return known.Operation == OperationResponsesCreate
+	})
+	if chatResponses {
+		// Use the same gateway prefix and version segment as the selected Chat connection.
+		requestPath = OpenAIChatPath
+	}
 	trimmed := strings.TrimRight(address, "/")
 	inputPath := strings.TrimRight(parsed.EscapedPath(), "/")
 	endpoint := ""
@@ -46,6 +54,10 @@ func ResolveAddress(address, requestPath string, knownPaths []RequestPath) (Reso
 	}
 	if endpoint == "" {
 		for _, known := range knownPaths {
+			// Responses is opt-in: older Chat operations treated this suffix as a service prefix.
+			if known.Operation == OperationResponsesCreate {
+				continue
+			}
 			for _, candidate := range addressPaths(known.Path) {
 				if strings.HasSuffix(inputPath, candidate) {
 					endpoint = strings.TrimSuffix(trimmed, candidate) + requestPath
@@ -69,6 +81,9 @@ func ResolveAddress(address, requestPath string, knownPaths []RequestPath) (Reso
 			}
 		}
 		endpoint = trimmed + completion
+	}
+	if chatResponses {
+		endpoint = strings.TrimSuffix(endpoint, "/chat/completions") + "/responses"
 	}
 	suffix := ""
 	if strings.HasPrefix(endpoint, address) {

@@ -69,6 +69,67 @@
           ]
         }
       ]
+    },
+    "openai-chat": {
+      "operation": "responses.create",
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": [
+            {
+              "role": "user",
+              "content": "Remember the route label BLUE for the next turn."
+            },
+            {
+              "type": "compaction_trigger"
+            }
+          ],
+          "store": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "status",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "completed"
+        },
+        {
+          "id": "compacted",
+          "source": "response",
+          "pointer": "/output",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "compaction_type",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/type",
+              "value": "compaction"
+            },
+            {
+              "id": "ciphertext",
+              "source": "item",
+              "operator": "non_empty",
+              "transform": "trim",
+              "pointer": "/encrypted_content"
+            }
+          ]
+        }
+      ]
     }
   }
 }

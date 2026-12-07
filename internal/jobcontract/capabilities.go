@@ -21,6 +21,7 @@ const FeatureSequenceSteps = "sequence_steps"
 const FeatureAssertionFailureStatus = "assertion_failure_status"
 const FeatureHTTPHeaderEvidence = "http_header_evidence"
 const FeatureProtocolComparison = "protocol_comparison"
+const FeatureOpenAIChatResponsesCreate = "openai_chat_responses_create"
 
 // SupportsJob checks only the current task requirements, independent of client
 // release and build. Report-transfer requirements may be stricter for a caller.
@@ -59,6 +60,10 @@ func (capabilities RunnerCapabilities) SupportsJob(spec JobSpec) bool {
 					definition, err := testCase.SpecFor(run.Snapshot.Channel.Protocol)
 					if err != nil {
 						return false
+					}
+					if run.Snapshot.Channel.Protocol == domain.ProtocolOpenAIChat &&
+						definition.Operation == protocol.OperationResponsesCreate {
+						features = append(features, FeatureOpenAIChatResponsesCreate)
 					}
 					if requiresMetrics(definition.Assertions,
 						protocol.MSHCacheWriteMetric5m, protocol.MSHCacheWriteMetric1h, protocol.StreamFinalUsageMetric,

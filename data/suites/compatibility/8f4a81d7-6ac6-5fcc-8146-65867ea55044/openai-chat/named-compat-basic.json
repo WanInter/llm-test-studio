@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "key": "openai-chat.named-compat.basic",
-  "name": "Kimi-Waninter-接口兼容性 · 基础对话与流式",
+  "name": "接口兼容性 · 基础对话与流式",
   "protocol": "openai-chat",
   "description": "短请求：消息形状、上下文回放和 SSE 帧级证据。",
   "cases": [

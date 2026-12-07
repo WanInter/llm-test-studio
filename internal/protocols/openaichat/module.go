@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/894x/llm-test-studio/internal/protocol"
+	"github.com/894x/llm-test-studio/internal/protocols/openairesponses"
 	"github.com/894x/llm-test-studio/internal/protocols/runtime"
 	"github.com/894x/llm-test-studio/internal/testspec"
 )
@@ -36,6 +37,10 @@ func (*Module) Descriptor() runtime.Descriptor {
 }
 
 func (*Module) ValidateProtocol(spec testspec.Spec) error {
+	if spec.Operation == protocol.OperationResponsesCreate {
+		spec.Operation = ""
+		return openairesponses.New().ValidateProtocol(spec)
+	}
 	fileRequestUnsupported := spec.HasFileInputs() && (spec.Workflow != nil || spec.Operation != "")
 	if fileRequestUnsupported {
 		return errors.New("file inputs require the create operation without a workflow")
@@ -53,6 +58,10 @@ func (*Module) ValidateProtocol(spec testspec.Spec) error {
 }
 
 func (*Module) Execute(ctx context.Context, execution runtime.Execution) testspec.Observation {
+	if execution.Spec.Operation == protocol.OperationResponsesCreate {
+		execution.Spec.Operation = ""
+		return openairesponses.New().Execute(ctx, execution)
+	}
 	started := time.Now()
 	observation := runtime.NewObservation("openai-chat")
 	hasFiles := execution.Spec.HasFileInputs() || len(execution.Inputs.Files) != 0

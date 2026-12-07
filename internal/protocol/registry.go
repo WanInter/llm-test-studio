@@ -12,6 +12,8 @@ const (
 	OpenAIVideo       = "openai-video"
 	VideoGenerations  = "video-generations"
 
+	OperationResponsesCreate = "responses.create"
+
 	OpenAIChatPath        = "/v1/chat/completions"
 	OpenAIResponsesPath   = "/v1/responses"
 	AnthropicMessagesPath = "/v1/messages"
@@ -40,6 +42,7 @@ type Descriptor struct {
 var descriptors = [...]Descriptor{
 	{ID: OpenAIChat, Label: "OpenAI Chat", RequestPaths: []RequestPath{
 		{Path: OpenAIChatPath}, {Operation: "models.list", Path: OpenAIModelsPath},
+		{Operation: OperationResponsesCreate, Path: OpenAIResponsesPath},
 	}},
 	{ID: OpenAIResponses, Label: "OpenAI Responses", RequestPaths: []RequestPath{{Path: OpenAIResponsesPath}}},
 	{ID: AnthropicMessages, Label: "Anthropic Messages", RequestPaths: []RequestPath{{Path: AnthropicMessagesPath}}},

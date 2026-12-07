@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "key": "openai-chat.named-compat.cache",
-  "name": "Kimi-Waninter-接口兼容性 · 提示缓存",
+  "name": "接口兼容性 · 提示缓存",
   "protocol": "openai-chat",
   "description": "独立缓存专项；区分参数接纳、缓存用量与复用命中。长输入、多次请求会增加用量。",
   "cases": [

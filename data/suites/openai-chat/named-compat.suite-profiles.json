@@ -3,12 +3,12 @@
   "protocol": "openai-chat",
   "profiles": [
     {
-      "directory": "named-compat-basic",
+      "directory": "named-compat-full",
       "schema_version": 1,
-      "key": "openai-chat.named-compat.basic",
-      "name": "Kimi-Waninter-接口兼容性 · 基础对话与流式",
+      "key": "openai-chat.named-compat.full",
+      "name": "Kimi-Waninter-接口兼容性 · 全量测试",
       "protocol": "openai-chat",
-      "description": "短请求：消息形状、上下文回放和 SSE 帧级证据。",
+      "description": "在同一网关运行 55 个 OpenAI Chat 用例和 3 个 OpenAI Responses 用例。",
       "cases": [
         {
           "case_id": "5185c544-4863-5ae2-8885-9058e8146753"
@@ -30,18 +30,7 @@
         },
         {
           "case_id": "f9a7944d-419b-57a7-b152-a59183f05987"
-        }
-      ],
-      "inputs": []
-    },
-    {
-      "directory": "named-compat-structured",
-      "schema_version": 1,
-      "key": "openai-chat.named-compat.structured",
-      "name": "Kimi-Waninter-接口兼容性 · 结构化输出",
-      "protocol": "openai-chat",
-      "description": "JSON 对象和 Schema，包含显式严格模式正例及对应反例。",
-      "cases": [
+        },
         {
           "case_id": "7a1f7d62-3433-5026-af12-dd39bddeb686"
         },
@@ -56,18 +45,7 @@
         },
         {
           "case_id": "6b9315bb-d1cb-5c97-ab10-f27169187623"
-        }
-      ],
-      "inputs": []
-    },
-    {
-      "directory": "named-compat-tools",
-      "schema_version": 1,
-      "key": "openai-chat.named-compat.tools",
-      "name": "Kimi-Waninter-接口兼容性 · 工具调用",
-      "protocol": "openai-chat",
-      "description": "检查工具选择、实参及流式拼接；最后一项需要支持 reasoning_content 回放的模型。",
-      "cases": [
+        },
         {
           "case_id": "b4cfbf65-6b37-57ba-9a40-4dc0fd216cc2"
         },
@@ -109,18 +87,7 @@
         },
         {
           "case_id": "702ce572-fef5-5d48-95fd-f9ad9b90e910"
-        }
-      ],
-      "inputs": []
-    },
-    {
-      "directory": "named-compat-media",
-      "schema_version": 1,
-      "key": "openai-chat.named-compat.media",
-      "name": "Kimi-Waninter-接口兼容性 · 多模态与 OCR",
-      "protocol": "openai-chat",
-      "description": "按素材内容核对输出。音频 URL 和视频需要兼容相应扩展的模型及外部媒体访问能力。",
-      "cases": [
+        },
         {
           "case_id": "91ea843d-200f-5e0c-9540-54c7ae4f092b"
         },
@@ -141,6 +108,81 @@
         },
         {
           "case_id": "996f5512-0c01-5edd-ac79-615792681077"
+        },
+        {
+          "case_id": "cf7d3c61-4e2f-5117-b0f8-70bf1fc626eb"
+        },
+        {
+          "case_id": "d9cc8bee-f38a-5ae3-972d-ba8742c78e06"
+        },
+        {
+          "case_id": "c2760a54-04e1-5bb0-bdfe-78f638796e1d"
+        },
+        {
+          "case_id": "ba461242-5290-59c4-9466-a50e2ef95fd1"
+        },
+        {
+          "case_id": "711574f8-3e9d-51a4-a62b-94f9ae484cec"
+        },
+        {
+          "case_id": "f792b630-f78c-5a35-87db-962736ed2ec7"
+        },
+        {
+          "case_id": "59501e21-dfa4-5d96-8022-c5b399d5d9bb"
+        },
+        {
+          "case_id": "50de95ad-aa86-5f67-b0f1-5a94574407c9"
+        },
+        {
+          "case_id": "1e42995d-ff48-574a-809e-4ef3196acd1c"
+        },
+        {
+          "case_id": "0a11f429-b22d-5eec-a9bf-773501be883d"
+        },
+        {
+          "case_id": "f05a5ecd-d04d-574c-bac1-c9c78fa17968"
+        },
+        {
+          "case_id": "5c9848ca-0b4f-5f73-b350-79de4d5b6387"
+        },
+        {
+          "case_id": "231e7ec6-a5e3-5587-80d4-b5f812e5f22c"
+        },
+        {
+          "case_id": "6b2b1d7b-7434-5245-a2f5-a7ef91bad139"
+        },
+        {
+          "case_id": "a8084c5f-8c43-551f-8ce5-e5c26a6aab6a"
+        },
+        {
+          "case_id": "9167243f-65f0-5065-b0a5-d4b1e74d0a1a"
+        },
+        {
+          "case_id": "b5e6785e-df15-54ba-87f2-e9578ff9c0d6"
+        },
+        {
+          "case_id": "0315fcfe-6017-536f-ac39-a1e002e95497"
+        },
+        {
+          "case_id": "aff7bc94-58ae-505c-811f-6112743749d5"
+        },
+        {
+          "case_id": "330b8c40-38e9-52b1-b228-749c6628b676"
+        },
+        {
+          "case_id": "88bee145-0a23-544c-a4e9-ee2372add9ba"
+        },
+        {
+          "case_id": "b6a11df4-fe31-5c13-8d78-e49e9baa20bf"
+        },
+        {
+          "case_id": "2307edbf-5903-5e4d-ac0a-fd4a08fdfca0"
+        },
+        {
+          "case_id": "b9821a6e-8b0f-550e-a67d-d1dd52c70727"
+        },
+        {
+          "case_id": "0aae82c9-6a4f-519e-b368-a958c6ebe87a"
         }
       ],
       "inputs": [
@@ -203,67 +245,7 @@
               "input": "video_url"
             }
           ]
-        }
-      ]
-    },
-    {
-      "directory": "named-compat-parameters",
-      "schema_version": 1,
-      "key": "openai-chat.named-compat.parameters",
-      "name": "Kimi-Waninter-接口兼容性 · 生成参数与输出预算",
-      "protocol": "openai-chat",
-      "description": "含模型专属上限、分词器以及网关采样扩展；按运行模型调整输入。",
-      "cases": [
-        {
-          "case_id": "cf7d3c61-4e2f-5117-b0f8-70bf1fc626eb"
         },
-        {
-          "case_id": "d9cc8bee-f38a-5ae3-972d-ba8742c78e06"
-        },
-        {
-          "case_id": "c2760a54-04e1-5bb0-bdfe-78f638796e1d"
-        },
-        {
-          "case_id": "ba461242-5290-59c4-9466-a50e2ef95fd1"
-        },
-        {
-          "case_id": "711574f8-3e9d-51a4-a62b-94f9ae484cec"
-        },
-        {
-          "case_id": "f792b630-f78c-5a35-87db-962736ed2ec7"
-        },
-        {
-          "case_id": "59501e21-dfa4-5d96-8022-c5b399d5d9bb"
-        },
-        {
-          "case_id": "50de95ad-aa86-5f67-b0f1-5a94574407c9"
-        },
-        {
-          "case_id": "1e42995d-ff48-574a-809e-4ef3196acd1c"
-        },
-        {
-          "case_id": "0a11f429-b22d-5eec-a9bf-773501be883d"
-        },
-        {
-          "case_id": "f05a5ecd-d04d-574c-bac1-c9c78fa17968"
-        },
-        {
-          "case_id": "5c9848ca-0b4f-5f73-b350-79de4d5b6387"
-        },
-        {
-          "case_id": "231e7ec6-a5e3-5587-80d4-b5f812e5f22c"
-        },
-        {
-          "case_id": "6b2b1d7b-7434-5245-a2f5-a7ef91bad139"
-        },
-        {
-          "case_id": "a8084c5f-8c43-551f-8ce5-e5c26a6aab6a"
-        },
-        {
-          "case_id": "9167243f-65f0-5065-b0a5-d4b1e74d0a1a"
-        }
-      ],
-      "inputs": [
         {
           "key": "max_tokens_limit",
           "label": "max_tokens_limit",
@@ -322,31 +304,7 @@
               "input": "reasoning_effort"
             }
           ]
-        }
-      ]
-    },
-    {
-      "directory": "named-compat-cache",
-      "schema_version": 1,
-      "key": "openai-chat.named-compat.cache",
-      "name": "Kimi-Waninter-接口兼容性 · 提示缓存",
-      "protocol": "openai-chat",
-      "description": "独立缓存专项；区分参数接纳、缓存用量与复用命中。长输入、多次请求会增加用量。",
-      "cases": [
-        {
-          "case_id": "b5e6785e-df15-54ba-87f2-e9578ff9c0d6"
         },
-        {
-          "case_id": "0315fcfe-6017-536f-ac39-a1e002e95497"
-        },
-        {
-          "case_id": "aff7bc94-58ae-505c-811f-6112743749d5"
-        },
-        {
-          "case_id": "330b8c40-38e9-52b1-b228-749c6628b676"
-        }
-      ],
-      "inputs": [
         {
           "key": "prompt_cache_key",
           "label": "prompt_cache_key",
@@ -360,23 +318,6 @@
           ]
         }
       ]
-    },
-    {
-      "directory": "named-compat-metadata",
-      "schema_version": 1,
-      "key": "openai-chat.named-compat.metadata",
-      "name": "Kimi-Waninter-接口兼容性 · 标识与网关扩展",
-      "protocol": "openai-chat",
-      "description": "区分可选响应元数据与网关请求扩展。",
-      "cases": [
-        {
-          "case_id": "88bee145-0a23-544c-a4e9-ee2372add9ba"
-        },
-        {
-          "case_id": "b6a11df4-fe31-5c13-8d78-e49e9baa20bf"
-        }
-      ],
-      "inputs": []
     }
   ]
 }

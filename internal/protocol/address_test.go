@@ -25,6 +25,16 @@ func TestResolveAddressCompletesOnlyMissingRoute(t *testing.T) {
 		{input: "/proxy/v1/chat/completions", path: protocol.OpenAIChatPath, want: "/proxy/v1/chat/completions"},
 		{input: "/proxy/v1/chat/completions", path: protocol.OpenAIModelsPath, want: "/proxy/v1/models"},
 		{input: "/proxy/v1/models", path: protocol.OpenAIChatPath, want: "/proxy/v1/chat/completions"},
+		{input: "/proxy/responses", path: protocol.OpenAIChatPath,
+			want: "/proxy/responses/v1/chat/completions", suffix: protocol.OpenAIChatPath},
+		{input: "/proxy/v1/responses", path: protocol.OpenAIModelsPath,
+			want: "/proxy/v1/responses/v1/models", suffix: protocol.OpenAIModelsPath},
+		{input: "/proxy/v1", path: protocol.OpenAIResponsesPath,
+			want: "/proxy/v1/responses", suffix: "/responses"},
+		{input: "/proxy/v1/chat/completions/", path: protocol.OpenAIResponsesPath, want: "/proxy/v1/responses"},
+		{input: "/proxy/chat/completions", path: protocol.OpenAIResponsesPath, want: "/proxy/responses"},
+		{input: "/proxy/responses", path: protocol.OpenAIResponsesPath,
+			want: "/proxy/responses/v1/responses", suffix: protocol.OpenAIResponsesPath},
 	}
 	descriptor, _ := protocol.Lookup(protocol.OpenAIChat)
 	for _, test := range tests {
@@ -34,6 +44,15 @@ func TestResolveAddressCompletesOnlyMissingRoute(t *testing.T) {
 				t.Fatalf("resolved = %+v, error = %v", got, err)
 			}
 		})
+	}
+}
+
+func TestResolveNativeResponsesAcceptsCompleteVersionlessEndpoint(t *testing.T) {
+	descriptor, _ := protocol.Lookup(protocol.OpenAIResponses)
+	address := "https://example.test/proxy/responses"
+	got, err := protocol.ResolveAddress(address, protocol.OpenAIResponsesPath, descriptor.RequestPaths)
+	if err != nil || got.Endpoint != address || got.Suffix != "" {
+		t.Fatalf("native Responses address = %+v, error = %v", got, err)
 	}
 }
 

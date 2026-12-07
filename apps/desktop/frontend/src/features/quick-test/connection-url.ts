@@ -41,26 +41,30 @@ function addressPaths(path: string): string[] {
 export function resolveConnectionURL(
   address: string,
   requestPath: string,
-  knownPaths: readonly { path: string }[] = [],
+  knownPaths: readonly { path: string; operation?: string }[] = [],
 ): ResolvedConnectionURL | undefined {
   if (!address || connectionURLHint(address, "base_url")) return undefined
+  const chatResponses = requestPath === "/v1/responses" && knownPaths.some(({ operation }) => operation === "responses.create")
+  const resolvedPath = chatResponses ? "/v1/chat/completions" : requestPath
   const inputPath = new URL(address).pathname.replace(/\/+$/, "")
   const trimmed = address.replace(/\/+$/, "")
   let endpoint = ""
-  if (addressPaths(requestPath).some((path) => inputPath.endsWith(path))) endpoint = trimmed
+  if (addressPaths(resolvedPath).some((path) => inputPath.endsWith(path))) endpoint = trimmed
   if (!endpoint) {
     for (const known of knownPaths) {
+      // Responses is opt-in; older Chat operations retain this suffix as part of the service prefix.
+      if (known.operation === "responses.create") continue
       const matched = addressPaths(known.path).find((path) => inputPath.endsWith(path))
       if (matched) {
-        endpoint = trimmed.slice(0, -matched.length) + requestPath
+        endpoint = trimmed.slice(0, -matched.length) + resolvedPath
         break
       }
     }
   }
   if (!endpoint) {
-    let completion = requestPath
+    let completion = resolvedPath
     let overlap = 0
-    for (const candidate of addressPaths(requestPath)) {
+    for (const candidate of addressPaths(resolvedPath)) {
       for (let size = Math.min(inputPath.length, candidate.length - 1); size > overlap; size--) {
         if (inputPath.endsWith(candidate.slice(0, size))) {
           completion = candidate.slice(size)
@@ -71,6 +75,7 @@ export function resolveConnectionURL(
     }
     endpoint = trimmed + completion
   }
+  if (chatResponses) endpoint = endpoint.slice(0, -"/chat/completions".length) + "/responses"
   return { endpoint, suffix: endpoint.startsWith(address) ? endpoint.slice(address.length) : "" }
 }
 

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "key": "openai-chat.named-compat.parameters",
-  "name": "Kimi-Waninter-接口兼容性 · 生成参数与输出预算",
+  "name": "接口兼容性 · 生成参数与输出预算",
   "protocol": "openai-chat",
   "description": "含模型专属上限、分词器以及网关采样扩展；按运行模型调整输入。",
   "cases": [
