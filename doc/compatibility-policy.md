@@ -1,6 +1,6 @@
 # Compatibility and data upgrades / 兼容性与数据升级
 
-## 待发布：OpenAI Chat SSE 保留已拼接文本
+## v2.0.0 OpenAI Chat SSE 保留已拼接文本
 
 原生 OpenAI Chat SSE 的 `delta.content`、`delta.reasoning_content` 和已有别名
 `delta.reasoning` 在收到 `null` 时不再清除同一 choice 已拼接的非空字符串。没有
@@ -12,7 +12,7 @@
 与报告格式、历史结论不变，不需要迁移或新增能力门禁。降级后新观测恢复旧合并行为，
 无需为此修复转换数据。
 
-## 待发布的 Case 矩阵导出
+## v2.0.0 Case 矩阵导出
 
 桌面端的跨渠道与渠道历史矩阵可将当前筛选下的全部行和列保存为 JSON、HTML、PNG 或 PDF。
 渠道历史沿用当前基准运行比较全部匹配的运行。四种格式均支持报告导出面板的水印。
@@ -28,7 +28,7 @@ JSON 的 `schema_version` 为 `1`，
 Windows Wails 隔离环境实际保存了两种矩阵视图的 PNG 和 PDF，并复核了包含五次运行的渠道历史。
 另用 45 行、15 列样本验证了 9 页 PDF 和 PNG 长图的末行、末列。
 在深色高对比主题下对照了普通报告和矩阵报告的 HTML 样式，并检查了矩阵 PNG 和 PDF 的主题背景。
-[待发布说明](releases/unreleased.md)
+[发布说明](releases/v2.0.0.md)
 
 ## v0.2.5 Wan 内置测试目录调整
 

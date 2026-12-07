@@ -21,7 +21,7 @@
   <img src="assets/readme/hero.svg" width="100%" alt="在不同模型渠道复用 JSON 测试用例，再对比报告中的 Token 时序和 SLA 结果">
 </p>
 
-`v0.2.5` 新增两条网关视频协议，扩充 Wan 3.0 和 Seedance 2.x 内置套件，并改进快速测试和报告 Case 矩阵。 [v0.2.5 发布说明](doc/releases/v0.2.5.md)
+`v2.0.0` 新增 58 个按原名检索的接口兼容性 Case 和 8 个场景 Suite，加入 MiniMax M4 内置目录，并完善报告 Case 矩阵导出。 [v2.0.0 发布说明](doc/releases/v2.0.0.md)
 
 ## 桌面端预览
 
