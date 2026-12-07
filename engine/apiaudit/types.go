@@ -56,22 +56,23 @@ type HTTPExchange struct {
 }
 
 type CaseResult struct {
-	Verification testspec.Verdict      `json:"verification"`
-	Observation  *testspec.Observation `json:"observation,omitempty"`
-	ID           string                `json:"id"`
-	Name         string                `json:"name"`
-	Dimension    string                `json:"dimension"`
-	Protocol     string                `json:"protocol"`
-	Model        string                `json:"model"`
-	Status       string                `json:"status"`
-	Severity     string                `json:"severity"`
-	ElapsedMS    int64                 `json:"elapsed_ms"`
-	Evidence     string                `json:"evidence"`
-	HTTPStatus   int                   `json:"http_status,omitempty"`
-	Usage        map[string]any        `json:"usage,omitempty"`
-	Metrics      map[string]any        `json:"metrics,omitempty"`
-	Exchanges    []HTTPExchange        `json:"exchanges,omitempty"`
-	ArtifactDir  string                `json:"artifact_dir,omitempty"`
+	optionalObservation bool
+	Verification        testspec.Verdict      `json:"verification"`
+	Observation         *testspec.Observation `json:"observation,omitempty"`
+	ID                  string                `json:"id"`
+	Name                string                `json:"name"`
+	Dimension           string                `json:"dimension"`
+	Protocol            string                `json:"protocol"`
+	Model               string                `json:"model"`
+	Status              string                `json:"status"`
+	Severity            string                `json:"severity"`
+	ElapsedMS           int64                 `json:"elapsed_ms"`
+	Evidence            string                `json:"evidence"`
+	HTTPStatus          int                   `json:"http_status,omitempty"`
+	Usage               map[string]any        `json:"usage,omitempty"`
+	Metrics             map[string]any        `json:"metrics,omitempty"`
+	Exchanges           []HTTPExchange        `json:"exchanges,omitempty"`
+	ArtifactDir         string                `json:"artifact_dir,omitempty"`
 }
 
 type SummaryCounts struct {

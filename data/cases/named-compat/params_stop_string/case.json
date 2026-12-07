@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "id": "231e7ec6-a5e3-5587-80d4-b5f812e5f22c",
-  "key": "named_compat.params_stop_string",
+  "id": "2469f572-d615-56a2-9f5c-e9f1ddc370ba",
+  "key": "kimi31.named_compat.params_stop_string",
   "name": "params_stop_string",
   "description": "T1/T2 · 在支持 stop 的模型上用无 stop 的复制请求作对照；对照须给出完整文字，设置字符串后须精确截断、排除标记和尾文并以 stop 结束；另验证数值类型错误。若模型不精确复制原文，对照不成立；不覆盖字符串字节边界或流式分块。 来源（2026-12-07）：https://platform.openai.com/docs/api-reference/chat/create",
-  "dimension": "parameters",
+  "dimension": "kimi.contract",
   "enabled": true,
   "default": false,
   "severity": "normal",
@@ -109,6 +109,13 @@
           ]
         },
         {
+          "id": "step_2_error_object",
+          "source": "requests",
+          "pointer": "/2/response/error",
+          "operator": "type",
+          "value": "object"
+        },
+        {
           "id": "step_2_param_error",
           "any": [
             {
@@ -119,11 +126,37 @@
               "value": "stop"
             },
             {
-              "id": "step_2_error_message",
-              "source": "requests",
-              "pointer": "/2/response/error/message",
-              "operator": "contains",
-              "value": "stop"
+              "id": "step_2_param_from_message",
+              "all": [
+                {
+                  "id": "step_2_no_named_param",
+                  "any": [
+                    {
+                      "id": "step_2_error_param_absent",
+                      "source": "requests",
+                      "pointer": "/2/response/error/param",
+                      "operator": "not_exists"
+                    },
+                    {
+                      "id": "step_2_error_param_unknown",
+                      "source": "requests",
+                      "pointer": "/2/response/error/param",
+                      "operator": "in",
+                      "value": [
+                        null,
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "step_2_error_message",
+                  "source": "requests",
+                  "pointer": "/2/response/error/message",
+                  "operator": "regex",
+                  "value": "(?i)(?:^(?:field\\s+)?[\"'`]?stop[\"'`]?(?:\\s|:|\\[)|^json: cannot unmarshal [^\\n]+ into Go struct field (?:[A-Za-z0-9_]+\\.)*stop of type )"
+                }
+              ]
             }
           ]
         }
@@ -162,7 +195,8 @@
             }
           }
         ]
-      }
+      },
+      "evidence_gate": "exchange"
     }
   }
 }

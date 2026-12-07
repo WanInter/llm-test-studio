@@ -5,184 +5,184 @@
     {
       "directory": "named-compat-full",
       "schema_version": 1,
-      "key": "openai-chat.named-compat.full",
+      "key": "openai-chat.named-compat.kimi-k3.1-pro",
       "name": "Kimi-Waninter-接口兼容性 · 全量测试",
       "protocol": "openai-chat",
-      "description": "在同一网关运行 55 个 OpenAI Chat 用例和 3 个 OpenAI Responses 用例。",
+      "description": "Kimi K3.1 Pro 专项：按独立步骤核验渠道媒体双形态、Kimi 开放平台契约及观察项。58 个用例共用所选模型和网关；百万 token 请求上界需单独显式测试。",
       "cases": [
         {
-          "case_id": "5185c544-4863-5ae2-8885-9058e8146753"
+          "case_id": "2404b1c9-1c51-5c15-92fd-7201439422df"
         },
         {
-          "case_id": "1f0344b8-039b-5c8e-b9ab-e2cf08b4b6a2"
+          "case_id": "a153b5ad-0ede-579d-9ca1-b65affe90bfb"
         },
         {
-          "case_id": "a81e6338-a80e-5c0f-9b21-4b6fe2556827"
+          "case_id": "55a72276-78e8-57fb-89f4-0ec10fd3bbc4"
         },
         {
-          "case_id": "37d747c6-b7e9-5fa0-a1f3-db49f42f1ea8"
+          "case_id": "a6ad0808-b8dc-5f46-b3dd-350be2905413"
         },
         {
-          "case_id": "8f1733a4-1f17-55d6-975d-115b1584448e"
+          "case_id": "1388e639-9451-5f39-9f53-3c5e9ce7dcb5"
         },
         {
-          "case_id": "e69f97b3-a600-5123-b793-438dbdafc909"
+          "case_id": "45352d29-38b8-5403-94da-389ae24c8fd8"
         },
         {
-          "case_id": "f9a7944d-419b-57a7-b152-a59183f05987"
+          "case_id": "cd1f748c-d1ce-58fa-b33e-2570232e9487"
         },
         {
-          "case_id": "7a1f7d62-3433-5026-af12-dd39bddeb686"
+          "case_id": "9bead9af-c189-5612-ae2a-4d2a14c1a141"
         },
         {
-          "case_id": "825ee415-7f1a-588d-a4a8-3ada26f994e2"
+          "case_id": "1a0e599f-7c11-5ac3-8fa0-d2f64b94a91e"
         },
         {
-          "case_id": "b53e1575-bd33-5a78-bef4-dc4515b32751"
+          "case_id": "a2b652f9-83c1-5433-be1c-2076e4a85f3a"
         },
         {
-          "case_id": "99cd7cfc-45d9-5549-b2d4-30a1edf9f29d"
+          "case_id": "5451e3dd-7ffd-45df-accd-916d2fb3f37f"
         },
         {
-          "case_id": "6b9315bb-d1cb-5c97-ab10-f27169187623"
+          "case_id": "3fd459d9-2b6f-4f25-bee1-31acb8c86f52"
         },
         {
-          "case_id": "b4cfbf65-6b37-57ba-9a40-4dc0fd216cc2"
+          "case_id": "767c2a2a-d40b-5a77-99f3-35281b5f1357"
         },
         {
-          "case_id": "9340527d-7639-549c-943d-35bd525dfe0a"
+          "case_id": "f6d5da4a-60e8-59b2-9200-7886450e9c4a"
         },
         {
-          "case_id": "ea3216c8-7a34-590c-bbdc-e78f773bb6f8"
+          "case_id": "eddab5be-e902-553e-9476-77a0606e752e"
         },
         {
-          "case_id": "ff885e23-1b58-52bf-bbb9-c0882a95e3b3"
+          "case_id": "8408bbcb-b04d-51f1-bcca-5f5b8f0dd390"
         },
         {
-          "case_id": "dee3f510-5335-5c3a-9ac0-b91a0752f8c7"
+          "case_id": "79b2e73e-7b93-475d-aca5-d61de464a8a9"
         },
         {
-          "case_id": "a30f34de-2bea-5ca5-8b35-9e011f72c468"
+          "case_id": "1a35f945-c612-5689-b105-4a3b5437a8fd"
         },
         {
-          "case_id": "8a45a439-4ac5-504d-b322-46ebf79e736d"
+          "case_id": "4deb6aae-f8fb-53b5-931d-f6809b0149ec"
         },
         {
-          "case_id": "96d17762-fda7-5f2f-81ba-19d8619aaf6f"
+          "case_id": "b9e19578-0cea-5d20-9e0b-3b85095240f1"
         },
         {
-          "case_id": "2cf4d225-5465-5258-b3f8-f6336a483d3f"
+          "case_id": "fc6de225-8785-5c3d-8b22-82e1abc137ba"
         },
         {
-          "case_id": "dc3513c3-c94d-5cad-a6c0-edf6f023f002"
+          "case_id": "2e1ba850-b7d0-57c1-ac43-a20f213d6e27"
         },
         {
-          "case_id": "47036a6a-097a-54b8-a8e9-53f28cfd242f"
+          "case_id": "4ee3efcf-f3e0-5114-8bf2-e4fac41235e4"
         },
         {
-          "case_id": "697a7ec9-cc94-5172-835f-c749ba1bc3e6"
+          "case_id": "81875e1c-cf6a-51f3-af5c-fbfd8e240e96"
         },
         {
-          "case_id": "161777ce-2527-5710-ba1e-7558a770c16d"
+          "case_id": "fd8f121c-0c7b-5cb2-80d6-30a2d32aa226"
         },
         {
-          "case_id": "702ce572-fef5-5d48-95fd-f9ad9b90e910"
+          "case_id": "cfcdc627-fd17-510f-a476-46b472af0b00"
         },
         {
-          "case_id": "91ea843d-200f-5e0c-9540-54c7ae4f092b"
+          "case_id": "38b8013d-7645-4701-8d65-ab7c74bef0d2"
         },
         {
-          "case_id": "4e257383-0f1b-5c03-8b11-ff3b3eb2402f"
+          "case_id": "7960e85b-2242-4ae5-b7c6-0bc56c81438c"
         },
         {
-          "case_id": "425702cb-ab3b-549b-8198-720a4f8d5dd3"
+          "case_id": "d13180cc-de42-4282-876e-61c2cbdc88c4"
         },
         {
-          "case_id": "0283d597-09f8-5b07-9a56-a77bbd6a9c13"
+          "case_id": "9ecb1b78-914e-40b1-83ce-a0c8819365bc"
         },
         {
-          "case_id": "e87e97db-6775-5802-9170-75b5eda4e725"
+          "case_id": "dbbb074c-e9d0-41e8-ab76-359467008537"
         },
         {
-          "case_id": "1df148b5-4491-5581-b78b-21f4aad597ad"
+          "case_id": "fd79b2a8-1c99-4cb6-9af4-27651139be89"
         },
         {
-          "case_id": "996f5512-0c01-5edd-ac79-615792681077"
+          "case_id": "e5eaaad7-258e-4a21-a4cc-5eaf68233e2a"
         },
         {
-          "case_id": "cf7d3c61-4e2f-5117-b0f8-70bf1fc626eb"
+          "case_id": "6c1546ac-0340-50cc-bc45-fb2dc797dfc7"
         },
         {
-          "case_id": "d9cc8bee-f38a-5ae3-972d-ba8742c78e06"
+          "case_id": "e9e2241c-7a2a-4cae-82ce-bc41ccd6affe"
         },
         {
-          "case_id": "c2760a54-04e1-5bb0-bdfe-78f638796e1d"
+          "case_id": "f1c86fc4-2783-5ab7-8820-faf2146de958"
         },
         {
-          "case_id": "ba461242-5290-59c4-9466-a50e2ef95fd1"
+          "case_id": "78d92f6e-0005-574b-9f1d-4168ff570f03"
         },
         {
-          "case_id": "711574f8-3e9d-51a4-a62b-94f9ae484cec"
+          "case_id": "6fb49226-a126-4b77-9c67-9d5b1b3d11ce"
         },
         {
-          "case_id": "f792b630-f78c-5a35-87db-962736ed2ec7"
+          "case_id": "a207a354-8bdf-4348-be8e-62b4c0fb1b53"
         },
         {
-          "case_id": "59501e21-dfa4-5d96-8022-c5b399d5d9bb"
+          "case_id": "8abba45b-2600-4b29-a801-49214d94245f"
         },
         {
-          "case_id": "50de95ad-aa86-5f67-b0f1-5a94574407c9"
+          "case_id": "ebd8840a-a026-4650-a9f2-2770b5afb27f"
         },
         {
-          "case_id": "1e42995d-ff48-574a-809e-4ef3196acd1c"
+          "case_id": "957edf4f-ed2d-4b6b-aa29-46a529a671b8"
         },
         {
-          "case_id": "0a11f429-b22d-5eec-a9bf-773501be883d"
+          "case_id": "ee689489-218a-4f33-ab73-23623866f61c"
         },
         {
-          "case_id": "f05a5ecd-d04d-574c-bac1-c9c78fa17968"
+          "case_id": "d42e0539-1bd6-4235-b49b-853676b47d16"
         },
         {
-          "case_id": "5c9848ca-0b4f-5f73-b350-79de4d5b6387"
+          "case_id": "6516ac2d-3c76-408e-b9bc-65090d9d4f1b"
         },
         {
-          "case_id": "231e7ec6-a5e3-5587-80d4-b5f812e5f22c"
+          "case_id": "2469f572-d615-56a2-9f5c-e9f1ddc370ba"
         },
         {
-          "case_id": "6b2b1d7b-7434-5245-a2f5-a7ef91bad139"
+          "case_id": "46b0269b-4225-4237-ad81-214cccaff2af"
         },
         {
-          "case_id": "a8084c5f-8c43-551f-8ce5-e5c26a6aab6a"
+          "case_id": "06b33866-0024-4c9b-8cee-0ba3530cbde6"
         },
         {
-          "case_id": "9167243f-65f0-5065-b0a5-d4b1e74d0a1a"
+          "case_id": "be2c06e5-cb9e-460c-bf35-4002fecc2bb9"
         },
         {
-          "case_id": "b5e6785e-df15-54ba-87f2-e9578ff9c0d6"
+          "case_id": "2b7ee0ad-ad7b-5332-8d81-547b80efe406"
         },
         {
-          "case_id": "0315fcfe-6017-536f-ac39-a1e002e95497"
+          "case_id": "644835be-3472-4453-a8da-00f16c779ceb"
         },
         {
-          "case_id": "aff7bc94-58ae-505c-811f-6112743749d5"
+          "case_id": "f0152b82-554b-5ff2-915e-4291a61e07dd"
         },
         {
-          "case_id": "330b8c40-38e9-52b1-b228-749c6628b676"
+          "case_id": "f324e2d1-f08d-51ab-8acc-3046b9c5bf25"
         },
         {
-          "case_id": "88bee145-0a23-544c-a4e9-ee2372add9ba"
+          "case_id": "f99cd16d-fcd1-4b71-be42-024f6d01249c"
         },
         {
-          "case_id": "b6a11df4-fe31-5c13-8d78-e49e9baa20bf"
+          "case_id": "6c57f8db-df2c-406c-8c6f-97e3f30a7a1a"
         },
         {
-          "case_id": "2307edbf-5903-5e4d-ac0a-fd4a08fdfca0"
+          "case_id": "126b3503-afda-45ad-9c2a-f9d7f3944450"
         },
         {
-          "case_id": "b9821a6e-8b0f-550e-a67d-d1dd52c70727"
+          "case_id": "66ec3740-2696-46a3-9212-cf033ea9c793"
         },
         {
-          "case_id": "0aae82c9-6a4f-519e-b368-a958c6ebe87a"
+          "case_id": "fc044e1c-9b35-4fbf-9641-f1a9e60cf2e5"
         }
       ],
       "inputs": [
@@ -193,7 +193,7 @@
           "description": "可覆盖为同一段语音的完整单行 MP3 Base64；不能带 data: 前缀。",
           "bindings": [
             {
-              "case_id": "91ea843d-200f-5e0c-9540-54c7ae4f092b",
+              "case_id": "38b8013d-7645-4701-8d65-ab7c74bef0d2",
               "input": "audio_base64"
             }
           ]
@@ -202,10 +202,10 @@
           "key": "audio_url",
           "label": "audio_url",
           "type": "string",
-          "description": "可覆盖为供应商可直接获取的同一段 WAV 的 HTTPS 直链。",
+          "description": "渠道可直接获取、路径不提示答案的固定 WAV 原件 HTTPS 直链。",
           "bindings": [
             {
-              "case_id": "4e257383-0f1b-5c03-8b11-ff3b3eb2402f",
+              "case_id": "7960e85b-2242-4ae5-b7c6-0bc56c81438c",
               "input": "audio_url"
             }
           ]
@@ -214,10 +214,10 @@
           "key": "image_url",
           "label": "image_url",
           "type": "string",
-          "description": "可覆盖为供应商可直接获取、中央显示数字 7 的 HTTPS PNG 直链。",
+          "description": "渠道可直接获取、路径不提示答案的固定 PNG 原件 HTTPS 直链。",
           "bindings": [
             {
-              "case_id": "0283d597-09f8-5b07-9a56-a77bbd6a9c13",
+              "case_id": "9ecb1b78-914e-40b1-83ce-a0c8819365bc",
               "input": "image_url"
             }
           ]
@@ -226,10 +226,10 @@
           "key": "video_data_url",
           "label": "video_data_url",
           "type": "string",
-          "description": "可覆盖为依次显示 3、7、4 的 MP4 Base64 Data URI，包含 data:video/mp4;base64, 前缀。",
+          "description": "可覆盖为同一段视频的 MP4 Base64 data URL，包含 data:video/mp4;base64, 前缀。",
           "bindings": [
             {
-              "case_id": "1df148b5-4491-5581-b78b-21f4aad597ad",
+              "case_id": "fd79b2a8-1c99-4cb6-9af4-27651139be89",
               "input": "video_data_url"
             }
           ]
@@ -238,37 +238,11 @@
           "key": "video_url",
           "label": "video_url",
           "type": "string",
-          "description": "可覆盖为供应商可直接获取、依次显示 3、7、4 的 HTTPS MP4 直链。",
+          "description": "渠道可直接获取、路径不提示答案的固定 MP4 原件 HTTPS 直链。",
           "bindings": [
             {
-              "case_id": "996f5512-0c01-5edd-ac79-615792681077",
+              "case_id": "e5eaaad7-258e-4a21-a4cc-5eaf68233e2a",
               "input": "video_url"
-            }
-          ]
-        },
-        {
-          "key": "max_tokens_limit",
-          "label": "max_tokens_limit",
-          "type": "integer",
-          "description": "目标模型及路由在本短提示下支持的 max_tokens 整数上限 M。默认仅参考 GPT-4o mini；其他模型按文档覆盖两个输入。",
-          "minimum": 1,
-          "bindings": [
-            {
-              "case_id": "d9cc8bee-f38a-5ae3-972d-ba8742c78e06",
-              "input": "max_tokens_limit"
-            }
-          ]
-        },
-        {
-          "key": "max_tokens_over_limit",
-          "label": "max_tokens_over_limit",
-          "type": "integer",
-          "description": "同一上限加 1；断言只校验此值大于 M，由 Suite 作者确认相邻。默认仅参考 GPT-4o mini。",
-          "minimum": 2,
-          "bindings": [
-            {
-              "case_id": "d9cc8bee-f38a-5ae3-972d-ba8742c78e06",
-              "input": "max_tokens_over_limit"
             }
           ]
         },
@@ -276,32 +250,11 @@
           "key": "logit_bias",
           "label": "logit_bias",
           "type": "object",
-          "description": "绑定非空 JSON 对象：键为所选 tokenizer 的十进制 token ID，值为 [-100,100] 内的非零数字。默认参考 GPT-4o mini 的 o200k_base，token 17 对应字符 2；其他 tokenizer 按模型覆盖。",
+          "description": "绑定观察用 JSON 对象；默认保留旧夹具 {\"17\":1}，不宣称该 token ID 对应 Kimi 词元。",
           "bindings": [
             {
-              "case_id": "f792b630-f78c-5a35-87db-962736ed2ec7",
+              "case_id": "a207a354-8bdf-4348-be8e-62b4c0fb1b53",
               "input": "logit_bias"
-            }
-          ]
-        },
-        {
-          "key": "reasoning_effort",
-          "label": "reasoning_effort",
-          "type": "string",
-          "description": "所选模型文档列明、可用于 Chat 的成本较低的推理档位，例如 low。默认参考支持 low 的 GPT-6.1 Terra；其他模型按文档覆盖。",
-          "enum": [
-            "none",
-            "minimal",
-            "low",
-            "medium",
-            "high",
-            "xhigh",
-            "max"
-          ],
-          "bindings": [
-            {
-              "case_id": "1e42995d-ff48-574a-809e-4ef3196acd1c",
-              "input": "reasoning_effort"
             }
           ]
         },
@@ -312,7 +265,7 @@
           "description": "为本实验组指定稳定、非空的缓存键；不要使用真实用户标识。可用 Suite 覆盖，隔离试验组。",
           "bindings": [
             {
-              "case_id": "aff7bc94-58ae-505c-811f-6112743749d5",
+              "case_id": "f0152b82-554b-5ff2-915e-4291a61e07dd",
               "input": "prompt_cache_key"
             }
           ]

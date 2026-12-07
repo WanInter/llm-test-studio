@@ -124,7 +124,7 @@ func (executor *ProtocolExecutor) executePhase(
 		if executeErr != nil {
 			draft.ExecutionStatus = domain.ExecutionFailed
 			draft.ErrorCode, draft.Failure = "execution_configuration_failed", domain.FailureProtocol
-			draft.Verification = testspec.Evaluate(specs[index].Assertions, testspec.Observation{})
+			draft.Verification = specs[index].Evaluate(testspec.Observation{})
 		}
 		finishedOffset := time.Since(started)
 		draft.RequestID = fmt.Sprintf("%s-%d", phase, scheduled.Index+1)
@@ -152,7 +152,7 @@ func (executor *ProtocolExecutor) executePhase(
 				"phase": phase, domain.SLAPrecisionDimension: domain.SLALatencyTwoDecimalsV1,
 			},
 			ExecutionStatus: domain.ExecutionFailed, ErrorCode: observation.ErrorCode,
-			Failure: domain.FailureNetwork, Verification: testspec.Evaluate(specs[index].Assertions, testspec.Observation{}),
+			Failure: domain.FailureNetwork, Verification: specs[index].Evaluate(testspec.Observation{}),
 			Metrics: map[string]float64{
 				"scheduled_offset_ms": milliseconds(phaseOffset + observation.ScheduledOffset),
 				"started_offset_ms":   milliseconds(phaseOffset + observation.StartedOffset),

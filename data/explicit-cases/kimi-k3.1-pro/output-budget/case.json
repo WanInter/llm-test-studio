@@ -1,0 +1,106 @@
+{
+  "schema_version": 3,
+  "id": "e9c76841-b315-42d9-a5bb-3c23547f380b",
+  "key": "kimi31.chat.max_completion_tokens_million_boundary",
+  "name": "max_completion_tokens_million_boundary",
+  "description": "T2 按需 · Kimi K3.1 Pro Chat 短提示：仅断言 max_completion_tokens=1048576 请求接纳；1048577 仅记录原始状态和响应。官方列出可配置上限 1048576，并另规定输入加输出超出上下文窗口时自动降限；没有明确 1048577 是先拒绝还是先降限。短回复不能证明有效预算或实际生成百万 token；路由仍可能预留大额配额。来源（2026-12-08）：https://platform.kimi.ai/docs/api/chat.md、https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart.md",
+  "dimension": "parameters",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "evidence_gate": "exchange",
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly OK, without any other text."
+            }
+          ],
+          "max_completion_tokens": 1048576
+        }
+      },
+      "assertions": [
+        {
+          "id": "step_0_http",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step_0_no_error",
+          "any": [
+            {
+              "id": "step_0_error_absent",
+              "source": "requests",
+              "pointer": "/0/response/error",
+              "operator": "not_exists"
+            },
+            {
+              "id": "step_0_error_null",
+              "source": "requests",
+              "pointer": "/0/response/error",
+              "operator": "type",
+              "value": "null"
+            }
+          ]
+        },
+        {
+          "id": "step_0_choices_array",
+          "source": "requests",
+          "pointer": "/0/response/choices",
+          "operator": "type",
+          "value": "array"
+        },
+        {
+          "id": "step_0_one_choice",
+          "source": "requests",
+          "pointer": "/0/response/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "step_0_assistant_role",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "step_0_finish",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/finish_reason",
+          "operator": "in",
+          "value": [
+            "stop",
+            "length"
+          ]
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "above_documented_limit_observation",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Reply with exactly OK, without any other text."
+                  }
+                ],
+                "max_completion_tokens": 1048577
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

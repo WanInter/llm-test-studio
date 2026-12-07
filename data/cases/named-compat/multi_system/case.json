@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "id": "a81e6338-a80e-5c0f-9b21-4b6fe2556827",
-  "key": "named_compat.multi_system",
+  "id": "55a72276-78e8-57fb-89f4-0ec10fd3bbc4",
+  "key": "kimi31.named_compat.multi_system",
   "name": "multi_system",
   "description": "两条连续且不冲突的 system 消息由同一轮 user 任务触发，检查输出同时保留第一条的前缀和第二条的后缀。仅限接受 system 角色的模型；不覆盖冲突优先级。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create。",
-  "dimension": "messages",
+  "dimension": "channel.compatibility",
   "enabled": true,
   "default": false,
   "severity": "normal",
@@ -134,7 +134,8 @@
             }
           ]
         }
-      ]
+      ],
+      "evidence_gate": "exchange"
     }
   }
 }

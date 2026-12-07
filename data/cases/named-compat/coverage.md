@@ -1,41 +1,85 @@
-# 接口兼容性测试集
+# Kimi-Waninter-接口兼容性 · 全量测试
 
-在桌面功能测试中选择 **Kimi-Waninter-接口兼容性 · 全量测试**，绑定同一个模型和网关，即可一次运行全部 58 项。55 项走 Chat Completions，另外 3 项走 Responses；网关、凭据和模型需要支持两种端点。下表按主题解释结果，无需分别启动。每个 `case.json` 提供请求、输入和断言，CLI key 为 `named_compat.<原名>`。编号变体是本测试集的定义。
+在功能测试中选择此套件，将待验收渠道绑定到 **Kimi K3.1 Pro**。这是显式选择的测试配置，不会根据模型名推断上游身份或自动换规则。58 项仍按原顺序运行，55 项 Chat、3 项原生 Responses；全部步骤执行时共 96 次 HTTP 交互。章末的百万 token 边界不在全量套件中。
 
-范围：运行时绑定的 OpenAI 兼容渠道，`POST /v1/chat/completions` 和 `POST /v1/responses`。没有一个参考模型同时承诺所有列出的功能。以下矩阵覆盖给定名称，不代表完整的供应商 API 契约。T1 为短请求，T2 包含准入边界或预期拒绝，T3 为缓存等相对高成本实验。这些用例均非默认 Case。
+## 读结果
 
-| 主题 | 数量 | 名称和判据 |
+| 范围 | 项数 | 能从结果回答什么 |
 |---|---:|---|
-| 基础对话与流式 | 7 | `normal`、`normal2` 分别使用字符串和文本块；`system_only`、`multi_system`、`multi_turn` 检查指定答案或回放历史中的值。`stream_last_chunk` 检查最后一帧的 `finish_reason` 及 `[DONE]`；`stream_usage_repeated` 检查整条流中恰好一帧非空 usage，且是结束后的独立汇总帧。T1。 |
-| 结构化输出 | 5 | `json_object` / `json_object2` 对比扁平、嵌套的 JSON 业务值；`json_schema` 检查非严格 Schema。`json_schema_strict_with_no_additional` 必须返回严格匹配对象；`json_schema_strict` 仅移除 `additionalProperties:false`，预期明确的 Schema 拒绝。建议在同一模型上成对运行。T1/T2。 |
-| 工具调用 | 14 | `tool_calling1..4`：默认单函数、流式带类型参数、候选中选对函数、同轮两种调用；`tool_choice_function`：强制命名函数。`tool_choice_none1..4`：普通文本、单工具冲突、多工具冲突、流式冲突，均禁止调用且检查文本。`tool_choice_required1..4`：提示偏向文本、空实参、多候选、流式有参，检查调用和解码后的实参。`reasoning_tool_history` 回放真实首轮调用和推理字段，再核对工具结果对应的最终文本。T1。 |
-| 多模态与 OCR | 7 | `audio_cont_base64` / `audio_cont_url` 检查音频内容，`image_cont_base64` / `image_cont_url` 检查图片内容，`video_cont_base64` / `video_cont_url` 检查按时间顺序出现的内容；`ocr` 精确转写合成图上的编号。图片使用 `image_url`，音频 URL 和视频按用例中注明的扩展形状发送。素材及预期值详见对应 Case。T1。 |
-| 生成参数与输出预算 | 16 | `max_tokens` 验证实际截断；`max_tokens_min` / `max_tokens_min_completion` 分别检查旧、新预算字段的最小正值和零；`max_tokens_max` 按目标上限 M 验证 M / M+1。`params_frequency_penalty`、`params_presence_penalty`、`params_temperature`、`params_top_p`，以及扩展 `params_min_p`、`params_top_k`、`params_repetition_penalty` 检查选定值和越界拒绝。`params_logit_bias`、`params_seed`、`params_reasoning_effort` 检查形状和非法取值；`params_stop_string` / `params_stop_array` 用无 stop 的对照请求核对截断。T1/T2。 |
-| 提示缓存 | 4 | `params_prompt_cache_key` 检查短请求接纳字符串键、拒绝错误类型；`params_prompt_cache` / `params_prompt_cache_with_key` 分别重放无键、带键请求；`long_cache` 检查更长的公共前缀。命中依据是响应中可核对的 `cached_tokens`，快响应本身不算命中。键的接纳为 T1/T2，复用为 T3。 |
-| 标识与网关扩展 | 2 | `openai_sdk_fingerprint` 将名称解释为 OpenAI SDK 的可选响应字段 `system_fingerprint`：字段缺失/null 时证据不足，错误类型失败；Studio 没有调用 Python SDK，也不从指纹认证模型身份。`params_conversation_request_id` 将名称解释为顶层同名字符串扩展，只检查该输入下能完成请求。T1。 |
-| Responses 专项 | 3 | `params_compact_type` 使用显式 `compaction_trigger`，要求输出包含带密文的 `compaction` 项。`responses_background` 用 `background:true, stream:true` 跟到同一响应 ID 的 `response.completed` 和最终文本；不含轮询、重连或取消。`tool_namespace` 核对同一个函数调用项的命名空间、函数名、调用 ID 和参数。T1。 |
+| `channel.media` | 6 | 图片、视频、音频各测公网 HTTPS 和 Base64。**必须 6/6** 才达到渠道双形态要求。不可用或未运行的必测项不从分母扣除。 |
+| `channel.ocr` | 1 | 单独核对 OCR；不能用它补一个未通过的媒体形态。 |
+| `kimi.contract` | 32 | 对照 K3.1 Pro 对应端点的固定参数、结构化输出、工具及预算规则。负例通过表示输入按预期被拒绝。具体生成内容仅针对本夹具。 |
+| `channel.compatibility`、`channel.cache` | 7 + 3 | 原消息/流式兼容用例与冷读后重放的命中实验。一次未命中不能证明服务从不缓存。 |
+| `observation` | 9 | 保留请求和服务响应，不因 HTTP 200 计能力通过，也不因不支持该扩展计 Kimi 契约失败。缺少指纹证据时为未验证。 |
 
-## 运行与判读
+看导出报告时，用 `entries[].cases[].key` 和 `case_id` 对应 `request_results[]`。按 `observation.exchanges[].step` 查看原始请求形态、地址、响应和状态，再看 `verification.assertions` 的来源与 JSON Pointer。只看末次 HTTP 状态不足以判定多步测试。报告中的「已验证通过率」与「通过 / 必测」是两种口径：如媒体三项通过、两项失败、一项证据不足，双形态要求是 **3/6**，不是 3/5。
 
-在仓库根目录预览一条请求（不会联网或消耗模型配额）：
+新版定义显式使用 `evidence_gate`。计分项遇到鉴权、限流、5xx、网络故障或已确认的夹具故障时，受影响步骤未验证；其他步骤已证实的失败仍保留。单请求媒体用例先验证调用者实际提交的请求形态，例如 URL 栏填了 data URI 时不具备公网 URL 测试前提。普通 400/422 不是环境豁免。预期参数拒绝需要结构化字段证据，不能用错误的参数、401 或 500 凑成负例。观察项在得到响应时记录观察，没有取得有效证据时记未验证，不给契约项加分。
+
+## 变更与旧样本
+
+下表中的裸名称均对应新版 `kimi31.named_compat.<名称>`；旧 key 为 `named_compat.<名称>`。参考证据为 **W.ai - Base / kimi-k3.1-pro**，运行 ID `f78851c2-00eb-42a3-8fec-c5bf85092e52`。原报告结论：**58 项，98 次 HTTP，37 通过、20 失败、1 未判定**。以下为逐步证据复核，不是新版渠道实测或重算后的报告。
+
+### 渠道媒体与 OCR
+
+| 用例 | 请求及期望（均为 `initial`） | 原交换及业务断言 |
+|---|---|---|
+| `image_cont_url` | 公网 PNG URL，读出 `7` | 200、`stop`、`7`；通过 |
+| `image_cont_base64` | PNG data URL，白底方块颜色 `red` | 200、`stop`、`Red`；通过 |
+| `video_cont_url` | 公网 MP4 URL，按顺序读出 `3,7,4` | 400，渠道明确拒绝公网视频；失败 |
+| `video_cont_base64` | MP4 data URL，同一数字顺序 | 200、`stop`、`3,7,4`；通过 |
+| `audio_cont_url` | `input_audio.data` 为公网 WAV，保留 `format`，流式完整转写 | 400、`provider_parameter_incompatible`，无 `audio.input` 提供方；渠道未接纳，未进入转写 |
+| `audio_cont_base64` | `input_audio.data` 为裸 MP3 Base64，保留 `format`，非流式完整转写 | 同为 400、`provider_parameter_incompatible`；渠道未接纳 |
+| `ocr` | PNG data URL，精确读出 `582694` | 200、`stop`、`582694`；单列通过 |
+
+原媒体证据为 **3/6，未达标**，加 OCR 则 **4/7**。HTTP 200、增加的 token 或任意正文均不能代替业务答案。客户端不下载 URL 转 Base64、不转 `ms://`、不改形态重试。URL 默认值现在按内容寻址，不在路径、文件名或提示中提供答案；素材字节和来源见[素材清单](../PROVENANCE.md)。原图像对使用不同图片，音频对还有格式和流式设置差异，因此不能仅据这对请求归因为传输方式。
+
+### 参数、工具与扩展
+
+| 用例 | 原设计 → K3.1 Pro 设计 | 旧交换能证明什么；哪些仍待实测 |
+|---|---|---|
+| `params_temperature`、`params_top_p` | 通用连续区间 → 各测省略、固定值 `1.0` / `0.95`、受限值 `0.6` / `0.7` | 两个受限值原样本均 400；显式固定值未测。 |
+| `params_presence_penalty`、`params_frequency_penalty` | 通用 `[-2,2]` → 两个字段分别省略、显式 `0`、拒绝 `0.5` | 原 `-2/0.5/2` 均被拒；两种显式 `0` 待实测。 |
+| `max_tokens_max` | GPT-4o mini 弃用字段 `max_tokens=16384/16385` → 主字段 `max_completion_tokens=16385` 普通准入 | 原两次均 200，只是旧字段的证据。K3 主字段默认 131072、可配置至 1048576；普通探针不证明上界或实际输出长度。 |
+| `max_tokens`、`max_tokens_min`、`max_tokens_min_completion` | 保留 `max_tokens=16/1`、`max_completion_tokens=1` 的实际截断与整数计量。两个最小值用例分别保留零的字段拒绝 | 旧样本 `16→16`、两次 `1→1` 且为 `length`，不强求可见正文。两个零在该渠道均 400，不外推所有产品。 |
+| `params_stop_string` | 保持无 stop 的完整基准 → 设置字符串后精确返回前缀、标记不泄露 → 数值错类型的字段拒绝 | 原 `alpha\|ENDMARK\|omega` → `alpha`，错型 400。 |
+| `params_stop_array` | 旧 5 项负例 → 5 项合法且精确截断，6 个短串拒绝；另测 `界`×10 + `aa` / `aaa`（32/33 个 UTF-8 字节） | 原四项截断成功、五个短串 200；不是六项或 33 字节的证据，新边界待实测。 |
+| `params_reasoning_effort` | 可绑定单一档位 → 省略、`low/high/max` 分别接纳，未知字符串和数值拒绝 | 原有 `low` 成功、未知枚举 400；其余待实测。接受省略不证明后端内部真的用了默认 `max`。 |
+| `params_min_p`、`params_top_k`、`params_repetition_penalty` | 保留各值及交互，去掉非 Kimi 范围的通过/拒绝硬断言 | `min_p=-0.01/1.01`、`top_k=-2`、`repetition_penalty=0` 被接纳；不能据此判定字段生效或被忽略。 |
+| `params_logit_bias`、`params_seed` | 保留对象/整数及无效形态；仅观察 | 原对象被拒，`seed=42` 为 200/32 tokens/`length`，`0.5` 为 400；不能证明确定性或分词器行为。 |
+| `tool_choice_function` | 强制命名调用成功 → 始终思考模型正确拒绝该对象；不改成 `required` | 原 400 明确指向 `tool_choice`。正确拒绝不表示支持强制命名函数。 |
+| `json_schema_strict`、`json_schema_strict_with_no_additional` | 两个合法 schema 均须输出原始 JSON，检查 `item=apricot`、整数 `count=12`。省略 `additionalProperties` 可有可无额外键；显式 `false` 禁止额外键。另以非对象 schema 作真负例 | 两个合法请求原均 200、`stop`、正确字段；不要求省略时必须返回额外键。无效 schema 的新负例待实测。 |
+| `params_prompt_cache_key` | 字符串接纳与数值字段拒绝；移除对短回复必须 `stop` 的要求 | 原字符串为 200、`OK`、32 tokens、`length`；数值为 400。键类型正确不证明缓存命中。 |
+| `params_prompt_cache`、`params_prompt_cache_with_key`、`long_cache` | 保留相同已渲染请求的冷读、重放和真实计量；阈值分别 1024、1024、8192 cached tokens | 旧重放分别为 3968、3968、11648，首轮均为 0；不证明 TTL 或键带来收益。 |
+| `tool_namespace` | 继续作为 Responses 正例，要求同一 `function_call` 项有正确的 `fixture_registry`、`lookup_label`、非空 `call_id` 和 `label=cerulean` | 原 400 声称函数名无效。这项**仍是失败**，不能定位拒绝层。 |
+| `responses_background`、`params_compact_type` | 保留 `background:true,stream:true` 和 `compaction_trigger` 原生请求、事件与响应，降为扩展观察 | 旧分别 400 `not_supported` / `invalid_input`。Kimi 未承诺这些 OpenAI 扩展。 |
+| `openai_sdk_fingerprint`、`params_conversation_request_id` | 指纹有效也只记观察，缺失记未验证；会话标识仅记录 | 原指纹缺失；带会话字段获得回答不证明身份、透传或存储。 |
+| `reasoning_tool_history` | 移除 DeepSeek `thinking` 开关，按 Kimi 方式完整回传首轮 assistant 消息、工具结果和调用 ID | 原 DeepSeek 形状在本渠道通过；不据此给新版形状补记通过。 |
+| `normal`、`normal2`、`multi_system`、`multi_turn`、`system_only`、`stream_last_chunk`、`stream_usage_repeated` | 保留通用对话、历史回放与 SSE 帧级证据，按渠道兼容夹具验收 | 原七项通过；不代表测过其他输入形状。 |
+| `json_object`、`json_object2`、`json_schema`、`tool_calling1..4`、`tool_choice_none1..4`、`tool_choice_required1..4` | 保留 JSON 业务值，以及默认/auto、none、required 的工具名、实参、调用/禁止调用和流式终态等原有正向语义 | 这些原用例通过；不证明所有模型或所有提示都产生相同内容。 |
+
+## 运行、证据与兼容
+
+所选主套件 key 为 `openai-chat.named-compat.kimi-k3.1-pro`；地址、凭据和模型由运行时绑定。原生 Responses 三项仍发往同一网关的 `/v1/responses`，其余走 `/v1/chat/completions`。表单提供五个媒体输入、`logit_bias` 与 `prompt_cache_key`；Kimi 固定边界由用例本身控制。没有额外输入也能预览。
 
 ```sh
+# 全套预览：只渲染首步，不联网，也不对模型能力打分
 go run ./cmd/llm-test-studio audit run --suite openai-chat \
-  --cases-root data/cases/named-compat --case named_compat.normal \
-  --model preview --base-url https://example.test/v1 --dry-run --format human
+  --cases-root data/cases/named-compat --all-cases --model kimi-k3.1-pro \
+  --base-url https://example.test/v1 --dry-run --format human
+
+# 独立预算边界预览，不属于常规全量入口
+go run ./cmd/llm-test-studio audit run --suite openai-chat \
+  --cases-root data/explicit-cases/kimi-k3.1-pro \
+  --case kimi31.chat.max_completion_tokens_million_boundary --model kimi-k3.1-pro \
+  --base-url https://example.test/v1 --dry-run --format human
+
+go test ./internal/persistence/workspace -run TestNamedCompatibility -count=1
+go test ./data/cases -run TestKimi31Named -count=1
 ```
 
-CLI 的 `--suite` 是连接协议。要预览整套，将上例的 `--case named_compat.normal` 换为 `--all-cases`，保留 `--cases-root data/cases/named-compat` 与 `--suite openai-chat`。此入口包含全部 58 项，无需再运行一次 `openai-responses`。去掉 `--dry-run` 实测会执行多步对照、缓存和媒体请求；所有步骤都执行时共 98 次 HTTP 请求。
+独立预算探针以短提示发 `1048576` 和 `1048577`。前者验准入；后者保存实际状态和响应，不把「配置上限」与「输入+输出超上下文时自动降限」混成保证某一种 HTTP 结果。文档没有规定两类校验的先后，短回复也不证明实际生成了百万 token。**两步均待渠道实测。**
 
-- **模型与分词器**：`max_tokens_max` 的默认值只代表 Case 指定的参考模型；换模型时要一起改 M 和 M+1。`logit_bias` 的 token ID 也与分词器相关。采样参数的准入对照不能证明实际采样分布发生特定改变。
-- **缓存**：使用允许缓存、能返回缓存计数的路由，注意冷启动前提；重复使用同一随机种子或缓存路由变化可能影响命中。单次未命中是这次实验的观测，不能推断整个端点不支持缓存。
-- **供应商扩展**：`min_p`、`top_k`、`repetition_penalty`、推理字段回放、视频及音频 URL 按各 Case 注明的兼容变体验证。在不宣称支持的模型上，不能把这些失败计入其 OpenAI 标准接口缺陷。
-- **版本**：单套件沿用 Case schema 3、Suite schema 1，使用独立的 Suite ID 和原有 58 个 Case ID。v2.0.0 发布的八个 Suite 从可选目录退役，旧计划仍按原 ID、成员和输入解析，历史报告不重算。远程运行全量套件需要支持 `openai_chat_responses_create` 的新版 runner；两项流式检查仍需要 `chat_stream_frames`。无需数据迁移。降级到 v2.0.0 后，新建计划里的全量套件引用不能由旧目录解析；旧版仍可运行它自带的八个套件。
+旧 v2.1.0 全量 Suite ID `a27a74c3-c193-5c39-b2b3-f36b97fffa67`、v2.0.0 八个分组和原 `named_compat.*` Case 保留已发布定义；历史计划、用户覆盖和已归档结论不按新规则重算。旧通用边界及严格 Responses 扩展可用旧计划或显式旧 Case key 运行。新用例需支持 `exchange_evidence_gate` 的 runner；跨端点和 Chat 流帧检查继续使用原有能力。无需数据迁移，旧二进制不支持新判定字段，降级后请使用对应版本的套件/工作区备份。
 
-## 依据
-
-2026-12-07 核对的协议及来源；网关自定义字段的解释按上表，不能由官方文档反推其私有语义。
-
-- [Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)、[结构化输出](https://developers.openai.com/api/docs/guides/structured-outputs)、[函数调用](https://developers.openai.com/api/docs/guides/function-calling)、[提示缓存](https://developers.openai.com/api/docs/guides/prompt-caching)。
-- [Python SDK 的 ChatCompletion 响应类型](https://github.com/openai/openai-python/blob/main/src/openai/types/chat/chat_completion.py)、[流式用量分片定义](https://github.com/openai/openai-python/blob/main/src/openai/types/chat/chat_completion_stream_options_param.py)。
-- [Responses 后台模式](https://developers.openai.com/api/docs/guides/background)、[显式压缩](https://developers.openai.com/api/docs/guides/compaction)、[DeepSeek 工具调用时的推理字段](https://api-docs.deepseek.com/guides/thinking_mode/#tool-calls)。其他供应商和素材来源见对应 Case 的描述。
+契约核对日期 **2026-12-08**：[K3.1 Pro 限制](https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart.md)、[型号参数](https://platform.kimi.ai/docs/api/models-overview.md)、[Chat API](https://platform.kimi.ai/docs/api/chat.md)、[工具选择](https://platform.kimi.ai/docs/guide/use-tool-choice.md)、[结构化输出](https://platform.kimi.ai/docs/guide/response_format.md)、[视觉输入](https://platform.kimi.ai/docs/guide/use-kimi-vision-model.md)、[Responses API](https://platform.kimi.ai/docs/api/responses.md)。原生媒体文档不豁免渠道 URL/Base64 的业务要求。本次只做离线预览、合成回归和旧证据复核，没有新渠道实测。

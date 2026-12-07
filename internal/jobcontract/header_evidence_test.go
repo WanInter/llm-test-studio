@@ -24,6 +24,12 @@ func TestEvidenceFeaturesAreNegotiatedForRunsAndComparisons(t *testing.T) {
 				)
 			}
 			assertConfiguredFeatureRequired(t, spec, FeatureAssertionFailureStatus)
+			for _, run := range spec.PreparedRuns() {
+				run.Snapshot.Entries[0].CaseDefinitions[0].Definitions[domain.ProtocolOpenAIChat] = json.RawMessage(
+					`{"inputs":{},"request":{"body":{}},"assertions":[],"evidence_gate":"observation"}`,
+				)
+			}
+			assertConfiguredFeatureRequired(t, spec, FeatureEvidenceGate)
 		})
 	}
 }

@@ -26,6 +26,9 @@ describe("file-discovered built-in catalog", () => {
   it("loads the same data in browser preview without fabricated user history or channels", async () => {
     const preview = createDesktopClient()
     expect(await preview.getCatalog("all")).toEqual(BUILTIN_CATALOG)
+    const definitions = await preview.getCatalog("definitions")
+    const gates = definitions.test_cases.flatMap(testCase => Object.values(testCase.definitions).map(spec => spec.evidence_gate))
+    expect(gates).toEqual(expect.arrayContaining(["exchange", "observation", undefined]))
     expect((await preview.getWorkspace()).runs).toEqual([])
     expect(BUILTIN_CATALOG.channels).toEqual([])
     expect(BUILTIN_CATALOG.channel_models).toEqual([])

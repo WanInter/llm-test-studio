@@ -120,6 +120,12 @@
   },
   "dimensions": {
     "names": {
+      "channel.media": "Channel media",
+      "channel.ocr": "Channel OCR",
+      "channel.cache": "Channel cache",
+      "channel.compatibility": "Channel compatibility",
+      "kimi.contract": "Kimi platform contract",
+      "observation": "Observation only",
       "artifact": "Artifacts",
       "authorization": "Authorization",
       "billing": "Billing",
@@ -212,20 +218,23 @@
       "glm53.web_search_search_result": "GLM 5.3 search results"
     },
     "radar": "Dimension pass rate radar chart",
-    "scale": "Pass rate · 0–100%",
+    "scale": "Verified pass rate · 0–100%",
     "noData": "No data",
     "detail": "{{dimension}}: {{rate}}; {{case_count}} cases, {{passed_case_count}} passed, {{failed_case_count}} failed, {{observed_case_count}} observation only, {{indeterminate_case_count}} indeterminate, {{not_run_case_count}} not executed",
     "title": "Compatibility by dimension",
     "dimension": "Dimension",
     "passRate": "Pass rate",
+    "verifiedPassRate": "Verified pass rate",
+    "requiredPassed": "Passed / required",
+    "unverified": "Unverified",
     "total": "Cases",
     "passed": "Passed",
     "failed": "Failed",
-    "observed": "Observation only",
+    "observed": "Observed / total",
     "indeterminate": "Indeterminate",
     "notRun": "Not executed",
     "rateAria": "{{dimension}} pass rate",
-    "scope": "Each case counts once per entry, regardless of request count. Pass rate = passed / (passed + failed). Observation-only, indeterminate and unexecuted cases are listed separately; warmup and performance items are excluded. Dimensions come from the run snapshot."
+    "scope": "Each case counts once per entry, regardless of request count. Verified pass rate = passed / (passed + failed). Observation-only, indeterminate and unexecuted cases are listed separately; warmup and performance items are excluded. Dimensions come from the run snapshot."
   },
   "generation": {
     "loading_run": "Run finished. Preparing report…",

@@ -1,16 +1,17 @@
 {
   "schema_version": 3,
-  "id": "0aae82c9-6a4f-519e-b368-a958c6ebe87a",
-  "key": "named_compat.tool_namespace",
+  "id": "fc044e1c-9b35-4fbf-9641-f1a9e60cf2e5",
+  "key": "kimi31.named_compat.tool_namespace",
   "name": "tool_namespace",
-  "description": "Responses 命名空间探针：fixture_registry 包含 lookup_label，要求存在一个函数调用输出项，同时匹配命名空间、函数名、调用 ID 和 label=\"cerulean\"。仅适用于支持 namespace 的模型和渠道；不执行工具。 来源（2026-12-07）：https://developers.openai.com/api/docs/guides/function-calling；https://developers.openai.com/api/reference/resources/responses/methods/create。",
-  "dimension": "tools",
+  "description": "T1 · K3.1 Pro Responses 命名空间必测正例：fixture_registry 包含 lookup_label，要求同一个 function_call 项匹配命名空间、函数名、非空调用 ID 和 label=\"cerulean\"。只观察工具调用请求，不执行工具。来源（2026-12-08）：https://platform.kimi.ai/docs/api/responses.md。",
+  "dimension": "kimi.contract",
   "enabled": true,
   "default": false,
   "severity": "normal",
   "execution_mode": "automatic",
   "definitions": {
     "openai-responses": {
+      "evidence_gate": "exchange",
       "inputs": {},
       "request": {
         "body": {
@@ -121,6 +122,7 @@
     },
     "openai-chat": {
       "operation": "responses.create",
+      "evidence_gate": "exchange",
       "inputs": {},
       "request": {
         "body": {

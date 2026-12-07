@@ -1,22 +1,23 @@
 {
   "schema_version": 3,
-  "id": "996f5512-0c01-5edd-ac79-615792681077",
-  "key": "named_compat.video_cont_url",
+  "id": "e5eaaad7-258e-4a21-a4cc-5eaf68233e2a",
+  "key": "kimi31.named_compat.video_cont_url",
   "name": "video_cont_url",
-  "description": "Qwen VL 兼容扩展：video_url.url 为远程 MP4 URL，不属于 OpenAI Chat 标准。默认经 jsDelivr 读取本仓库固定提交的合成数字视频 fixtures/number-sequence-3-7-4.mp4（Apache-2.0），依次显示 3、7、4。适用于支持 MP4 文件视频理解的 Qwen VL 兼容渠道，例如 qwen3-vl-plus。HTTP 200、正常结束且按顺序返回 3,7,4 才通过；不测音轨或时间戳。来源（2026-12-07）：https://www.alibabacloud.com/help/en/model-studio/vision。",
-  "dimension": "multimodal",
+  "description": "渠道必测：以 video_url.url 原样发送公开 HTTPS MP4 直链。HTTP 200、正常结束且完整识别视频中数字的出现顺序才通过；不测音轨或时间戳。",
+  "dimension": "channel.media",
   "enabled": true,
   "default": false,
   "severity": "normal",
   "execution_mode": "automatic",
   "definitions": {
     "openai-chat": {
+      "evidence_gate": "exchange",
       "inputs": {
         "video_url": {
           "type": "string",
           "required": true,
-          "description": "可覆盖为供应商可直接获取、依次显示 3、7、4 的 HTTPS MP4 直链。",
-          "default": "https://cdn.jsdelivr.net/gh/WanInter/llm-test-studio@ce036f81aabd6a056095c1188112203eb7f2705f/fixtures/number-sequence-3-7-4.mp4"
+          "description": "默认以中性文件名提供固定 MP4 原件；仅覆盖为渠道可直接获取的同字节公开 HTTPS 直链。",
+          "default": "https://archive.softwareheritage.org/browse/content/sha1_git:7c0c8d7c00f687ce3232edeca56679072e82e9dc/raw/?filename=clip.mp4"
         }
       },
       "request": {
@@ -44,6 +45,13 @@
       },
       "assertions": [
         {
+          "id": "request_media_shape",
+          "source": "request",
+          "pointer": "/messages/0/content/0/video_url/url",
+          "operator": "public_https_url",
+          "failure_status": "indeterminate"
+        },
+        {
           "id": "http_status",
           "source": "http.status",
           "operator": "equals",
@@ -55,6 +63,13 @@
           "operator": "equals",
           "value": "stop",
           "pointer": "/choices/0/finish_reason"
+        },
+        {
+          "id": "content_type",
+          "source": "response",
+          "pointer": "/choices/0/message/content",
+          "operator": "type",
+          "value": "string"
         },
         {
           "id": "answer",

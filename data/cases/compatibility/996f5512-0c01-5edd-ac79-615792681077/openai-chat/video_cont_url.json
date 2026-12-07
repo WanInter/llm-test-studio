@@ -1,0 +1,69 @@
+{
+  "schema_version": 3,
+  "id": "996f5512-0c01-5edd-ac79-615792681077",
+  "key": "named_compat.video_cont_url",
+  "name": "video_cont_url",
+  "description": "Qwen VL 兼容扩展：video_url.url 为远程 MP4 URL，不属于 OpenAI Chat 标准。默认经 jsDelivr 读取本仓库固定提交的合成数字视频 fixtures/number-sequence-3-7-4.mp4（Apache-2.0），依次显示 3、7、4。适用于支持 MP4 文件视频理解的 Qwen VL 兼容渠道，例如 qwen3-vl-plus。HTTP 200、正常结束且按顺序返回 3,7,4 才通过；不测音轨或时间戳。来源（2026-12-07）：https://www.alibabacloud.com/help/en/model-studio/vision。",
+  "dimension": "multimodal",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {
+        "video_url": {
+          "type": "string",
+          "required": true,
+          "description": "可覆盖为供应商可直接获取、依次显示 3、7、4 的 HTTPS MP4 直链。",
+          "default": "https://cdn.jsdelivr.net/gh/WanInter/llm-test-studio@ce036f81aabd6a056095c1188112203eb7f2705f/fixtures/number-sequence-3-7-4.mp4"
+        }
+      },
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "video_url",
+                  "video_url": {
+                    "url": {
+                      "$input": "video_url"
+                    }
+                  }
+                },
+                {
+                  "type": "text",
+                  "text": "Which digits appear in the video, in first-to-last order? List each displayed digit once and separate them with commas. Return only the list."
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http_status",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "operator": "equals",
+          "value": "stop",
+          "pointer": "/choices/0/finish_reason"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "regex",
+          "value": "^3\\s*,\\s*7\\s*,\\s*4$",
+          "transform": "trim"
+        }
+      ]
+    }
+  }
+}

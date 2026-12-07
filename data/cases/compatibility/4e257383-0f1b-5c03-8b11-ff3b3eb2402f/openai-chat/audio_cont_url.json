@@ -1,0 +1,80 @@
+{
+  "schema_version": 3,
+  "id": "4e257383-0f1b-5c03-8b11-ff3b3eb2402f",
+  "key": "named_compat.audio_cont_url",
+  "name": "audio_cont_url",
+  "description": "Qwen Omni 兼容扩展：input_audio.data 接受远程 WAV URL，不是 OpenAI 标准的裸 Base64。默认使用固定提交的 whisper.cpp jfk.wav，约 11 秒的肯尼迪就职演讲片段（美国公有领域，JFK Library JFKWHA-001：https://www.jfklibrary.org/asset-viewer/archives/jfkwha-001）。使用 qwen3.8-omni-flash 或明确支持该形状且可流式输出文本的渠道；HTTP 200、SSE 完整结束且完整转写才通过，允许标点、大小写及空白差异。来源（2026-12-07）：https://www.alibabacloud.com/help/en/model-studio/qwen-omni。",
+  "dimension": "multimodal",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {
+        "audio_url": {
+          "type": "string",
+          "required": true,
+          "description": "可覆盖为供应商可直接获取的同一段 WAV 的 HTTPS 直链。",
+          "default": "https://raw.githubusercontent.com/ggml-org/whisper.cpp/b0a11594aec50892a02cd8d129eee2dfe93a8bb8/samples/jfk.wav"
+        }
+      },
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "input_audio",
+                  "input_audio": {
+                    "data": {
+                      "$input": "audio_url"
+                    },
+                    "format": "wav"
+                  }
+                },
+                {
+                  "type": "text",
+                  "text": "Transcribe the English speech as plain text. Return only the spoken words, with no explanation."
+                }
+              ]
+            }
+          ],
+          "modalities": [
+            "text"
+          ],
+          "stream": true
+        }
+      },
+      "assertions": [
+        {
+          "id": "http_status",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "operator": "equals",
+          "value": "stop",
+          "pointer": "/choices/0/finish_reason"
+        },
+        {
+          "id": "stream_done",
+          "source": "stream.completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "regex",
+          "value": "(?i)^and[\\s,]+so[\\s,]+my\\s+fellow\\s+americans[\\s,:;.!—–-]+ask\\s+not\\s+what\\s+your\\s+country\\s+can\\s+do\\s+for\\s+you[\\s,:;.!—–-]+ask\\s+what\\s+you\\s+can\\s+do\\s+for\\s+your\\s+country[.!]?$",
+          "transform": "trim"
+        }
+      ]
+    }
+  }
+}

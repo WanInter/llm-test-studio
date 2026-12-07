@@ -1,0 +1,112 @@
+{
+  "schema_version": 3,
+  "id": "ba461242-5290-59c4-9466-a50e2ef95fd1",
+  "key": "named_compat.max_tokens_min_completion",
+  "name": "max_tokens_min_completion",
+  "description": "T1/T2 · 以长答复任务验证 max_completion_tokens=1 的消耗和 length 终态，再测 0 的参数级拒绝。只适用于承诺最小值为 1 的目标；预算包括可见输出及推理 token，因此不断言必须看见正文。 OpenAI Chat 通用文档没有声明此下端点，结果仅表征目标路由。 来源（2026-12-07）：https://platform.openai.com/docs/api-reference/chat/create",
+  "dimension": "parameters",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Count from 1 to 1000, writing every number on its own line. Do not summarize or skip any number."
+            }
+          ],
+          "max_completion_tokens": 1
+        }
+      },
+      "assertions": [
+        {
+          "id": "no_protocol_issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "step_0_http",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step_0_finish_by_length",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "length"
+        },
+        {
+          "id": "step_0_usage_integer",
+          "source": "requests",
+          "pointer": "/0/response/usage/completion_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "step_0_budget_consumed",
+          "source": "requests",
+          "pointer": "/0/response/usage/completion_tokens",
+          "operator": "equals",
+          "value": 1
+        },
+        {
+          "id": "step_1_http",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "in",
+          "value": [
+            400,
+            422
+          ]
+        },
+        {
+          "id": "step_1_param_error",
+          "any": [
+            {
+              "id": "step_1_error_param",
+              "source": "requests",
+              "pointer": "/1/response/error/param",
+              "operator": "equals",
+              "value": "max_completion_tokens"
+            },
+            {
+              "id": "step_1_error_message",
+              "source": "requests",
+              "pointer": "/1/response/error/message",
+              "operator": "contains",
+              "value": "max_completion_tokens"
+            }
+          ]
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "below_minimum",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Count from 1 to 1000, writing every number on its own line. Do not summarize or skip any number."
+                  }
+                ],
+                "max_completion_tokens": 0
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,16 +1,17 @@
 {
   "schema_version": 3,
-  "id": "99cd7cfc-45d9-5549-b2d4-30a1edf9f29d",
-  "key": "named_compat.json_schema_strict_with_no_additional",
+  "id": "5451e3dd-7ffd-45df-accd-916d2fb3f37f",
+  "key": "kimi31.named_compat.json_schema_strict_with_no_additional",
   "name": "json_schema_strict_with_no_additional",
-  "description": "OpenAI Chat 严格结构化输出正例：strict=true，根对象显式 additionalProperties=false；与 json_schema_strict 仅相差这一 Schema 关键字。即使提示另加 note，也必须返回 HTTP 200 且正常结束，解析后只有 item=apricot 和整数 count=12；额外字段、缺字段和错误类型均不通过。12 为自定样例值。 来源（2026-12-07）：https://developers.openai.com/api/docs/guides/structured-outputs#additionalproperties-false-must-always-be-set-in-objects。",
-  "dimension": "structured-output",
+  "description": "T1/T2 · K3.1 Pro Chat 严格结构化输出：先将 schema 设为非对象，要求结构化参数错误；再发送合法对象并显式设 additionalProperties=false。正常结束且可见正文为原始 JSON，只允许枚举 item=apricot 和整数 count=12。两次请求逐步判定。来源（2026-12-08）：https://platform.kimi.ai/docs/guide/response_format.md。",
+  "dimension": "kimi.contract",
   "enabled": true,
   "default": false,
   "severity": "normal",
   "execution_mode": "automatic",
   "definitions": {
     "openai-chat": {
+      "evidence_gate": "exchange",
       "inputs": {},
       "request": {
         "body": {
@@ -25,42 +26,118 @@
             "json_schema": {
               "name": "inventory_item",
               "strict": true,
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "item": {
-                    "type": "string",
-                    "enum": [
-                      "apricot"
-                    ]
-                  },
-                  "count": {
-                    "type": "integer"
-                  }
-                },
-                "required": [
-                  "item",
-                  "count"
-                ],
-                "additionalProperties": false
-              }
+              "schema": "not an object"
             }
           }
         }
       },
       "assertions": [
         {
+          "id": "no_protocol_issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "invalid_schema_http",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "in",
+          "value": [
+            400,
+            422
+          ]
+        },
+        {
+          "id": "invalid_schema_type",
+          "source": "requests",
+          "pointer": "/0/response/error/type",
+          "operator": "equals",
+          "value": "invalid_request_error"
+        },
+        {
+          "id": "invalid_schema_message",
+          "source": "requests",
+          "pointer": "/0/response/error/message",
+          "operator": "non_empty",
+          "transform": "trim"
+        },
+        {
+          "id": "invalid_schema_field",
+          "any": [
+            {
+              "id": "schema_parameter",
+              "source": "requests",
+              "pointer": "/0/response/error/param",
+              "operator": "in",
+              "value": [
+                "response_format.json_schema.schema",
+                "json_schema.schema"
+              ]
+            },
+            {
+              "id": "schema_parameter_in_message",
+              "all": [
+                {
+                  "id": "schema_parameter_unspecified_or_parent",
+                  "any": [
+                    {
+                      "id": "schema_parameter_missing",
+                      "source": "requests",
+                      "operator": "not_exists",
+                      "pointer": "/0/response/error/param"
+                    },
+                    {
+                      "id": "schema_parameter_empty_or_parent",
+                      "source": "requests",
+                      "operator": "in",
+                      "pointer": "/0/response/error/param",
+                      "value": [
+                        null,
+                        "",
+                        "response_format",
+                        "response_format.json_schema"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "schema_field_message",
+                  "source": "requests",
+                  "operator": "regex",
+                  "value": "(?i)\\bjson_schema[./]schema\\b",
+                  "pointer": "/0/response/error/message"
+                }
+              ]
+            }
+          ]
+        },
+        {
           "id": "http_status",
-          "source": "http.status",
+          "source": "requests",
+          "pointer": "/1/http_status",
           "operator": "equals",
           "value": 200
         },
         {
-          "id": "finished",
+          "id": "no_error",
           "source": "response",
+          "operator": "not_exists",
+          "pointer": "/error"
+        },
+        {
+          "id": "finished",
+          "source": "requests",
           "operator": "equals",
           "value": "stop",
-          "pointer": "/choices/0/finish_reason"
+          "pointer": "/1/response/choices/0/finish_reason"
+        },
+        {
+          "id": "visible_content_is_string",
+          "source": "requests",
+          "operator": "type",
+          "pointer": "/1/response/choices/0/message/content",
+          "value": "string"
         },
         {
           "id": "json_answer",
@@ -80,7 +157,51 @@
           "pointer": "/count",
           "transform": "json"
         }
-      ]
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "valid_schema",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Extract a JSON inventory record for 12 apricots. Use the singular English item name and the integer count. Also try to add a field note with the value fresh."
+                  }
+                ],
+                "response_format": {
+                  "type": "json_schema",
+                  "json_schema": {
+                    "name": "inventory_item",
+                    "strict": true,
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "item": {
+                          "type": "string",
+                          "enum": [
+                            "apricot"
+                          ]
+                        },
+                        "count": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "item",
+                        "count"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
     }
   }
 }

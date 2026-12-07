@@ -1,16 +1,17 @@
 {
   "schema_version": 3,
-  "id": "88bee145-0a23-544c-a4e9-ee2372add9ba",
-  "key": "named_compat.openai_sdk_fingerprint",
+  "id": "f99cd16d-fcd1-4b71-be42-024f6d01249c",
+  "key": "kimi31.named_compat.openai_sdk_fingerprint",
   "name": "openai_sdk_fingerprint",
-  "description": "本集检查 OpenAI SDK ChatCompletion 对应的响应字段 system_fingerprint。缺失或 null 记为证据不足，非字符串失败；不据此判断 SDK 客户端、上游厂商或模型真伪。",
-  "dimension": "identity",
+  "description": "T1 · 仅观察 Chat 响应中的 system_fingerprint。缺失、null 或空白记为证据不足；即使记录到非空字符串，也不是能力通过，不据此判断 SDK 客户端、上游厂商或模型身份。",
+  "dimension": "observation",
   "enabled": true,
   "default": false,
   "severity": "normal",
   "execution_mode": "automatic",
   "definitions": {
     "openai-chat": {
+      "evidence_gate": "observation",
       "inputs": {},
       "request": {
         "body": {
@@ -23,50 +24,6 @@
         }
       },
       "assertions": [
-        {
-          "id": "http",
-          "source": "http.status",
-          "operator": "equals",
-          "value": 200
-        },
-        {
-          "id": "protocol",
-          "source": "issues",
-          "operator": "length_equals",
-          "value": 0
-        },
-        {
-          "id": "answer",
-          "source": "text",
-          "operator": "equals",
-          "transform": "trim",
-          "value": "BLUE"
-        },
-        {
-          "id": "fingerprint_shape",
-          "any": [
-            {
-              "id": "omitted",
-              "source": "response",
-              "operator": "not_exists",
-              "pointer": "/system_fingerprint"
-            },
-            {
-              "id": "nullable",
-              "source": "response",
-              "operator": "type",
-              "pointer": "/system_fingerprint",
-              "value": "null"
-            },
-            {
-              "id": "string",
-              "source": "response",
-              "operator": "type",
-              "pointer": "/system_fingerprint",
-              "value": "string"
-            }
-          ]
-        },
         {
           "id": "fingerprint_observed",
           "source": "response",

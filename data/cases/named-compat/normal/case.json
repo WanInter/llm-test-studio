@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "id": "5185c544-4863-5ae2-8885-9058e8146753",
-  "key": "named_compat.normal",
+  "id": "2404b1c9-1c51-5c15-92fd-7201439422df",
+  "key": "kimi31.named_compat.normal",
   "name": "normal",
   "description": "普通非流式文本基线：单条 user 消息使用字符串 content，检查回复 42。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create。",
-  "dimension": "messages",
+  "dimension": "channel.compatibility",
   "enabled": true,
   "default": false,
   "severity": "normal",
@@ -126,7 +126,8 @@
             }
           ]
         }
-      ]
+      ],
+      "evidence_gate": "exchange"
     }
   }
 }

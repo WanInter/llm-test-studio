@@ -1,0 +1,373 @@
+{
+  "schema_version": 3,
+  "id": "702ce572-fef5-5d48-95fd-f9ad9b90e910",
+  "key": "named_compat.reasoning_tool_history",
+  "name": "reasoning_tool_history",
+  "description": "DeepSeek Chat 思考模式扩展探针：首轮实际调用 lookup_label(label=\"heliotrope\") 并返回 reasoning_content；后续原样回传推理字段和工具调用，按调用 ID 附加模拟工具结果 FIXTURE_RH_651；检查最终正确文本且不再调用。仅适用于支持 thinking 与 reasoning_content 回传的渠道；不验证省略推理字段是否被拒绝，也不推断对应字段一定被后端用于生成。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create；https://api-docs.deepseek.com/guides/thinking_mode/#tool-calls。",
+  "dimension": "tools",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Look up the fixture label heliotrope using lookup_label once. When a tool result is available, reply only with its exact value; do not guess it."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "lookup_label",
+                "description": "Read a literal label from the test fixture without updating it.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          ],
+          "thinking": {
+            "type": "enabled"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "two_requests",
+          "source": "requests",
+          "operator": "length_equals",
+          "value": 2
+        },
+        {
+          "id": "initial_http",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/http_status",
+          "value": 200
+        },
+        {
+          "id": "initial_choices_array",
+          "source": "requests",
+          "operator": "type",
+          "pointer": "/0/response/choices",
+          "value": "array"
+        },
+        {
+          "id": "initial_one_choice",
+          "source": "requests",
+          "operator": "length_equals",
+          "pointer": "/0/response/choices",
+          "value": 1
+        },
+        {
+          "id": "initial_assistant_role",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/response/choices/0/message/role",
+          "value": "assistant"
+        },
+        {
+          "id": "finish_tools",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/response/choices/0/finish_reason",
+          "value": "tool_calls"
+        },
+        {
+          "id": "calls_are_array",
+          "source": "requests",
+          "operator": "type",
+          "pointer": "/0/response/choices/0/message/tool_calls",
+          "value": "array"
+        },
+        {
+          "id": "one_call",
+          "source": "requests",
+          "operator": "length_equals",
+          "pointer": "/0/response/choices/0/message/tool_calls",
+          "value": 1
+        },
+        {
+          "id": "initial_no_legacy_tool",
+          "any": [
+            {
+              "id": "initial_no_legacy_tool_missing",
+              "source": "requests",
+              "operator": "not_exists",
+              "pointer": "/0/response/choices/0/message/function_call"
+            },
+            {
+              "id": "initial_no_legacy_tool_null",
+              "source": "requests",
+              "operator": "type",
+              "pointer": "/0/response/choices/0/message/function_call",
+              "value": "null"
+            }
+          ]
+        },
+        {
+          "id": "call_type",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/response/choices/0/message/tool_calls/0/type",
+          "value": "function"
+        },
+        {
+          "id": "call_id_type",
+          "source": "requests",
+          "operator": "type",
+          "pointer": "/0/response/choices/0/message/tool_calls/0/id",
+          "value": "string"
+        },
+        {
+          "id": "call_id",
+          "source": "requests",
+          "operator": "non_empty",
+          "pointer": "/0/response/choices/0/message/tool_calls/0/id",
+          "transform": "trim"
+        },
+        {
+          "id": "call_name",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/response/choices/0/message/tool_calls/0/function/name",
+          "value": "lookup_label"
+        },
+        {
+          "id": "call_arguments",
+          "source": "requests",
+          "operator": "equals",
+          "pointer": "/0/response/choices/0/message/tool_calls/0/function/arguments",
+          "value": {
+            "label": "heliotrope"
+          },
+          "transform": "json"
+        },
+        {
+          "id": "replayed_reasoning_content",
+          "source": "requests",
+          "pointer": "/1/request_body/messages/1/reasoning_content",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/choices/0/message/reasoning_content"
+          }
+        },
+        {
+          "id": "replayed_tool_calls",
+          "source": "requests",
+          "pointer": "/1/request_body/messages/1/tool_calls",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/choices/0/message/tool_calls"
+          }
+        },
+        {
+          "id": "initial_reasoning_type",
+          "source": "requests",
+          "operator": "type",
+          "pointer": "/0/response/choices/0/message/reasoning_content",
+          "value": "string"
+        },
+        {
+          "id": "initial_reasoning",
+          "source": "requests",
+          "operator": "non_empty",
+          "pointer": "/0/response/choices/0/message/reasoning_content",
+          "transform": "trim"
+        },
+        {
+          "id": "linked_call_id",
+          "source": "requests",
+          "pointer": "/1/request_body/messages/2/tool_call_id",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/response/choices/0/message/tool_calls/0/id"
+          }
+        },
+        {
+          "id": "choices_array",
+          "source": "response",
+          "operator": "type",
+          "pointer": "/choices",
+          "value": "array"
+        },
+        {
+          "id": "one_choice",
+          "source": "response",
+          "operator": "length_equals",
+          "pointer": "/choices",
+          "value": 1
+        },
+        {
+          "id": "assistant_role",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/message/role",
+          "value": "assistant"
+        },
+        {
+          "id": "finish_text",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "stop"
+        },
+        {
+          "id": "text",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/message/content",
+          "value": "FIXTURE_RH_651",
+          "transform": "trim"
+        },
+        {
+          "id": "no_tools",
+          "any": [
+            {
+              "id": "no_tools_missing",
+              "source": "response",
+              "operator": "not_exists",
+              "pointer": "/choices/0/message/tool_calls"
+            },
+            {
+              "id": "no_tools_null",
+              "source": "response",
+              "operator": "type",
+              "pointer": "/choices/0/message/tool_calls",
+              "value": "null"
+            },
+            {
+              "id": "no_tools_empty_array",
+              "all": [
+                {
+                  "id": "no_tools_array",
+                  "source": "response",
+                  "operator": "type",
+                  "pointer": "/choices/0/message/tool_calls",
+                  "value": "array"
+                },
+                {
+                  "id": "no_tools_zero",
+                  "source": "response",
+                  "operator": "length_equals",
+                  "pointer": "/choices/0/message/tool_calls",
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "no_legacy_tool",
+          "any": [
+            {
+              "id": "no_legacy_tool_missing",
+              "source": "response",
+              "operator": "not_exists",
+              "pointer": "/choices/0/message/function_call"
+            },
+            {
+              "id": "no_legacy_tool_null",
+              "source": "response",
+              "operator": "type",
+              "pointer": "/choices/0/message/function_call",
+              "value": "null"
+            }
+          ]
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "replay_tool_history",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Look up the fixture label heliotrope using lookup_label once. When a tool result is available, reply only with its exact value; do not guess it."
+                  },
+                  {
+                    "role": "assistant",
+                    "content": null,
+                    "reasoning_content": {
+                      "$response": "initial",
+                      "pointer": "/choices/0/message/reasoning_content"
+                    },
+                    "tool_calls": {
+                      "$response": "initial",
+                      "pointer": "/choices/0/message/tool_calls"
+                    }
+                  },
+                  {
+                    "role": "tool",
+                    "tool_call_id": {
+                      "$response": "initial",
+                      "pointer": "/choices/0/message/tool_calls/0/id"
+                    },
+                    "content": "FIXTURE_RH_651"
+                  }
+                ],
+                "tools": [
+                  {
+                    "type": "function",
+                    "function": {
+                      "name": "lookup_label",
+                      "description": "Read a literal label from the test fixture without updating it.",
+                      "parameters": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "label"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  }
+                ],
+                "thinking": {
+                  "type": "enabled"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

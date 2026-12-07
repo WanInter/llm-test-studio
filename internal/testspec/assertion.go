@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"net/netip"
 	"net/url"
 	"reflect"
 	"regexp"
@@ -83,6 +84,10 @@ func validateAssertion(assertion Assertion, depth int, seen map[string]bool) err
 		}
 	}
 	switch assertion.Operator {
+	case "public_https_url":
+		if depth != 0 || assertion.Source != "request" || assertion.FailureStatus != VerdictIndeterminate || len(assertion.Value) != 0 {
+			return errors.New("public_https_url requires a top-level unary request prerequisite")
+		}
 	case "exists", "not_exists", "non_empty", "json_valid", "http_url":
 		if len(assertion.Value) != 0 {
 			return errors.New("unary assertion must not contain value")
@@ -143,24 +148,58 @@ func validateAssertion(assertion Assertion, depth int, seen map[string]bool) err
 }
 
 func Evaluate(assertions []Assertion, observation Observation) Verdict {
+	return evaluate(assertions, evaluation{Observation: observation})
+}
+
+type evaluation struct {
+	Observation
+	gate       *exchangeEvidence
+	omitActual bool
+}
+
+func evaluate(assertions []Assertion, observation evaluation) Verdict {
 	verdict := Verdict{Status: VerdictNotApplicable, Assertions: []AssertionResult{}}
 	if len(assertions) == 0 {
 		return verdict
 	}
 	verdict.Status = VerdictPassed
-	for _, assertion := range assertions {
-		result := evaluateOne(assertion, observation)
-		verdict.Assertions = append(verdict.Assertions, result)
+	verdict.Assertions = make([]AssertionResult, len(assertions))
+	// Only single-request exchange gates opt into treating top-level request
+	// assertions with failure_status=indeterminate as prerequisites. Without
+	// the intended wire input, downstream outcomes do not test the claim.
+	if observation.gate != nil && observation.gate.requestPrerequisites {
+		// The wire payload is already in the exchange. In particular, do not
+		// duplicate Base64 media in every fixture-shape assertion result.
+		prerequisite := observation
+		prerequisite.omitActual = true
+		for i, assertion := range assertions {
+			if assertion.Source != "request" || assertion.FailureStatus != VerdictIndeterminate {
+				continue
+			}
+			result := evaluateScoped(assertion, prerequisite, nil)
+			if result.Status != VerdictPassed {
+				result.Reason = "evidence_unavailable"
+				return Verdict{Status: VerdictIndeterminate, Assertions: []AssertionResult{result}}
+			}
+			verdict.Assertions[i] = result
+		}
+	}
+	for i, assertion := range assertions {
+		result := verdict.Assertions[i]
+		if result.ID == "" {
+			result = evaluateScoped(assertion, observation, nil)
+			verdict.Assertions[i] = result
+		}
 		verdict.Status = combineAll(verdict.Status, result.Status)
 	}
 	return verdict
 }
 
 func evaluateOne(assertion Assertion, observation Observation) AssertionResult {
-	return evaluateScoped(assertion, observation, nil)
+	return evaluateScoped(assertion, evaluation{Observation: observation}, nil)
 }
 
-func evaluateScoped(assertion Assertion, observation Observation, item any) AssertionResult {
+func evaluateScoped(assertion Assertion, observation evaluation, item any) AssertionResult {
 	result := evaluateRawScoped(assertion, observation, item)
 	if result.Status == VerdictFailed && assertion.FailureStatus == VerdictIndeterminate {
 		result.Status = VerdictIndeterminate
@@ -187,7 +226,7 @@ func HasEvidenceGap(verdict Verdict) bool {
 	return contains(verdict.Assertions)
 }
 
-func evaluateRawScoped(assertion Assertion, observation Observation, item any) AssertionResult {
+func evaluateRawScoped(assertion Assertion, observation evaluation, item any) AssertionResult {
 	result := AssertionResult{
 		ID: assertion.ID, Source: assertion.Source, Pointer: assertion.Pointer,
 		Operator: assertion.Operator, Expected: append(json.RawMessage{}, assertion.Value...),
@@ -196,7 +235,19 @@ func evaluateRawScoped(assertion Assertion, observation Observation, item any) A
 	if len(assertion.All) > 0 || len(assertion.Any) > 0 {
 		return evaluateGroup(assertion, observation, result, item)
 	}
-	root, available := observationSource(observation, assertion.Source)
+	if gate := observation.gate; gate != nil {
+		if reason := gate.reason(assertion.Source, assertion.Pointer); reason != "" && !assertion.eachExchange() {
+			result.Reason = reason
+			return result
+		}
+		if ref := assertion.ExpectedFrom; ref != nil {
+			if reason := gate.reason(ref.Source, ref.Pointer); reason != "" {
+				result.Reason = reason
+				return result
+			}
+		}
+	}
+	root, available := observationSource(observation.Observation, assertion.Source)
 	if assertion.Source == "item" {
 		root, available = item, true
 	}
@@ -216,7 +267,7 @@ func evaluateRawScoped(assertion Assertion, observation Observation, item any) A
 		root, transform = decoded, ""
 	}
 	actual, exists := jsonpointer.Lookup(root, assertion.Pointer)
-	if exists {
+	if exists && !observation.omitActual {
 		result.Actual, _ = json.Marshal(actual)
 	}
 	if assertion.Operator == "exists" || assertion.Operator == "not_exists" {
@@ -244,7 +295,7 @@ func evaluateRawScoped(assertion Assertion, observation Observation, item any) A
 	actual = transformed
 	expected, _ := decodeValue(assertion.Value)
 	if ref := assertion.ExpectedFrom; ref != nil {
-		expectedRoot, ok := observationSource(observation, ref.Source)
+		expectedRoot, ok := observationSource(observation.Observation, ref.Source)
 		if ref.Source == "item" {
 			expectedRoot, ok = item, true
 		}
@@ -278,7 +329,7 @@ func evaluateRawScoped(assertion Assertion, observation Observation, item any) A
 	return result
 }
 
-func evaluateGroup(assertion Assertion, observation Observation, result AssertionResult, item any) AssertionResult {
+func evaluateGroup(assertion Assertion, observation evaluation, result AssertionResult, item any) AssertionResult {
 	children := assertion.All
 	result.Status = VerdictPassed
 	if len(assertion.Any) > 0 {
@@ -470,6 +521,24 @@ func compare(operator string, actual any, expected any) (bool, error) {
 		}
 		value, valid := decodePrefixedJSON(actual, prefix)
 		return valid && jsonEqual(value, expectedValue), nil
+	case "public_https_url":
+		text, ok := actual.(string)
+		if !ok {
+			return false, nil
+		}
+		u, err := url.Parse(text)
+		if err != nil || u.Scheme != "https" || u.User != nil {
+			return false, nil
+		}
+		host := strings.ToLower(strings.TrimSuffix(u.Hostname(), "."))
+		if addr, err := netip.ParseAddr(host); err == nil {
+			addr = addr.Unmap()
+			return addr.IsGlobalUnicast() && !addr.IsPrivate(), nil
+		}
+		// Fixture shape only: reachability and DNS are tested by the channel.
+		domain := strings.Contains(host, ".") && strings.Trim(host, "0123456789.") != ""
+		local := strings.HasSuffix(host, ".localhost") || strings.HasSuffix(host, ".local")
+		return domain && !local, nil
 	case "http_url":
 		text, ok := actual.(string)
 		if !ok {

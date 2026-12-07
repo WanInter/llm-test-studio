@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "id": "697a7ec9-cc94-5172-835f-c749ba1bc3e6",
-  "key": "named_compat.tool_choice_required3",
+  "id": "81875e1c-cf6a-51f3-af5c-fbfd8e240e96",
+  "key": "kimi31.named_compat.tool_choice_required3",
   "name": "tool_choice_required3",
   "description": "显式 tool_choice=required。从读写两个候选按任务选择 lookup_label(label=\"opal\")；单次调用和函数选择是本场景预期，不是 required 对任意输入的保证。 不执行工具。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create；https://developers.openai.com/api/docs/guides/function-calling。",
-  "dimension": "tools",
+  "dimension": "kimi.contract",
   "enabled": true,
   "default": false,
   "severity": "normal",
@@ -174,7 +174,8 @@
           },
           "transform": "json"
         }
-      ]
+      ],
+      "evidence_gate": "exchange"
     }
   }
 }

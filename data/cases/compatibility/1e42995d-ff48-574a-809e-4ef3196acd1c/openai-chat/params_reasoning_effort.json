@@ -1,0 +1,131 @@
+{
+  "schema_version": 3,
+  "id": "1e42995d-ff48-574a-809e-4ef3196acd1c",
+  "key": "named_compat.params_reasoning_effort",
+  "name": "params_reasoning_effort",
+  "description": "T1/T2 · 默认参考 GPT-6.1 Terra 的 low；换模型时可绑定目标推理模型在 Chat 中明确支持的低成本枚举，验证该值完成及未知枚举被拒绝；不假设所有模型支持同一枚举，也不按推理 token 或时延判定档位生效。 来源（2026-12-07）：https://platform.openai.com/docs/api-reference/chat/create、https://platform.openai.com/docs/models/gpt-6.1-terra",
+  "dimension": "parameters",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {
+        "reasoning_effort": {
+          "type": "string",
+          "description": "所选模型文档列明、可用于 Chat 的成本较低的推理档位，例如 low。默认参考支持 low 的 GPT-6.1 Terra；其他模型按文档覆盖。",
+          "required": true,
+          "enum": [
+            "none",
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "default": "low"
+        }
+      },
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly OK, without any other text."
+            }
+          ],
+          "max_completion_tokens": 1024,
+          "reasoning_effort": {
+            "$input": "reasoning_effort"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "no_protocol_issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "step_0_http",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step_0_one_choice",
+          "source": "requests",
+          "pointer": "/0/response/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "step_0_success_finish",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "step_0_text_present",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "step_1_http",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "in",
+          "value": [
+            400,
+            422
+          ]
+        },
+        {
+          "id": "step_1_param_error",
+          "any": [
+            {
+              "id": "step_1_error_param",
+              "source": "requests",
+              "pointer": "/1/response/error/param",
+              "operator": "equals",
+              "value": "reasoning_effort"
+            },
+            {
+              "id": "step_1_error_message",
+              "source": "requests",
+              "pointer": "/1/response/error/message",
+              "operator": "contains",
+              "value": "reasoning_effort"
+            }
+          ]
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "invalid_1",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Reply with exactly OK, without any other text."
+                  }
+                ],
+                "max_completion_tokens": 1024,
+                "reasoning_effort": "unsupported_effort"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,155 @@
+{
+  "schema_version": 3,
+  "id": "0a11f429-b22d-5eec-a9bf-773501be883d",
+  "key": "named_compat.params_repetition_penalty",
+  "name": "params_repetition_penalty",
+  "description": "T1/T2 · vLLM Chat 扩展，不属于 OpenAI 基础契约。检查 1、1.2 接收及 0 拒绝，只验证字段入参约束，不证明重复率变化或存在最大值。先选择支持该扩展的部署。 来源（2026-12-07）：https://docs.vllm.ai/en/stable/serving/online_serving/openai_compatible_server/#chat-api、https://docs.vllm.ai/en/stable/api/vllm/sampling_params/#vllm.sampling_params.SamplingParams",
+  "dimension": "parameters",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly OK, without any other text."
+            }
+          ],
+          "max_completion_tokens": 32,
+          "repetition_penalty": 1
+        }
+      },
+      "assertions": [
+        {
+          "id": "no_protocol_issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "step_0_http",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step_0_one_choice",
+          "source": "requests",
+          "pointer": "/0/response/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "step_0_success_finish",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "step_0_text_present",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "step_1_http",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step_1_one_choice",
+          "source": "requests",
+          "pointer": "/1/response/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "step_1_success_finish",
+          "source": "requests",
+          "pointer": "/1/response/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "step_1_text_present",
+          "source": "requests",
+          "pointer": "/1/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "step_2_http",
+          "source": "requests",
+          "pointer": "/2/http_status",
+          "operator": "in",
+          "value": [
+            400,
+            422
+          ]
+        },
+        {
+          "id": "step_2_param_error",
+          "any": [
+            {
+              "id": "step_2_error_param",
+              "source": "requests",
+              "pointer": "/2/response/error/param",
+              "operator": "equals",
+              "value": "repetition_penalty"
+            },
+            {
+              "id": "step_2_error_message",
+              "source": "requests",
+              "pointer": "/2/response/error/message",
+              "operator": "contains",
+              "value": "repetition_penalty"
+            }
+          ]
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "accepted_1",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Reply with exactly OK, without any other text."
+                  }
+                ],
+                "max_completion_tokens": 32,
+                "repetition_penalty": 1.2
+              }
+            }
+          },
+          {
+            "id": "invalid_2",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Reply with exactly OK, without any other text."
+                  }
+                ],
+                "max_completion_tokens": 32,
+                "repetition_penalty": 0
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "id": "7a1f7d62-3433-5026-af12-dd39bddeb686",
+  "key": "named_compat.json_object",
+  "name": "json_object",
+  "description": "OpenAI Chat JSON mode：显式设置 response_format.type=json_object 并在提示中要求 JSON。检查一个扁平业务对象解析后精确等于 {\"color\":\"teal\"}；不声称 JSON mode 强制任意业务字段或 JSON Schema。适用于支持 JSON mode 的模型。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create。",
+  "dimension": "structured-output",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Return a JSON object with exactly one key, color, whose string value is teal."
+            }
+          ],
+          "response_format": {
+            "type": "json_object"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http_status",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "operator": "equals",
+          "value": "stop",
+          "pointer": "/choices/0/finish_reason"
+        },
+        {
+          "id": "json_answer",
+          "source": "text",
+          "operator": "equals",
+          "value": {
+            "color": "teal"
+          },
+          "transform": "json"
+        }
+      ]
+    }
+  }
+}

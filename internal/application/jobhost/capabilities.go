@@ -29,6 +29,7 @@ func CoreCapabilities() jobcontract.RunnerCapabilities {
 			jobcontract.FeatureJSONPrefixAssertions,
 			jobcontract.FeatureSequenceSteps,
 			jobcontract.FeatureAssertionFailureStatus,
+			jobcontract.FeatureEvidenceGate,
 			jobcontract.FeatureHTTPHeaderEvidence,
 			jobcontract.FeatureProtocolComparison,
 			jobcontract.FeatureOpenAIChatResponsesCreate,

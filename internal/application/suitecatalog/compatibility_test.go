@@ -1,12 +1,52 @@
 package suitecatalog
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io/fs"
 	"testing"
 	"testing/fstest"
 )
+
+func TestRetiredSuiteOverrideAtReusedPathDoesNotHideSuccessor(t *testing.T) {
+	old := suiteDocument(t, "Published")
+	current := bytes.Replace(old, []byte(`"key":"smoke"`), []byte(`"key":"current"`), 1)
+	oldSuite, err := decodeDocument(old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	newSuite, err := decodeDocument(current)
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := New(Options{Builtin: fstest.MapFS{
+		"compatibility/" + oldSuite.ID + "/openai-chat/smoke.json": {Data: old},
+		"openai-chat/smoke/suite.json":                             {Data: current},
+	}, UserRoot: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := t.Context()
+	if err := service.Save(ctx, "openai-chat", "smoke", suiteDocument(t, "User")); err != nil {
+		t.Fatal(err)
+	}
+	count, err := service.Count(ctx)
+	if err != nil || count != 2 {
+		t.Fatalf("count=%d, err=%v", count, err)
+	}
+	builtin, err := service.Find(ctx, newSuite.ID)
+	if err != nil || builtin.Source != SourceBuiltin {
+		t.Fatalf("current suite lost: %v", err)
+	}
+	if err := service.Save(ctx, "openai-chat", "smoke", current); !errors.Is(err, ErrCollision) {
+		t.Fatalf("would overwrite retired user data: %v", err)
+	}
+	overlay, err := service.Find(ctx, oldSuite.ID)
+	if err != nil || overlay.Source != SourceUser || overlay.Suite.Name != "User" {
+		t.Fatalf("retired overlay lost: %v", err)
+	}
+}
 
 func TestRetiredSuiteLookupPreservesUserOverridesWithoutListingTheBuiltin(t *testing.T) {
 	ctx := context.Background()

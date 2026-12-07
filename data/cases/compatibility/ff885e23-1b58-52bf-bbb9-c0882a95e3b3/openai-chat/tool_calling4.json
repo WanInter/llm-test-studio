@@ -1,0 +1,245 @@
+{
+  "schema_version": 3,
+  "id": "ff885e23-1b58-52bf-bbb9-c0882a95e3b3",
+  "key": "named_compat.tool_calling4",
+  "name": "tool_calling4",
+  "description": "显式开启 parallel_tool_calls，在单轮请求两个独立调用，分别验证 record_label(label=\"cobalt\") 与 lookup_label(label=\"indigo\") 且调用 ID 不同。不限定返回顺序，不验证实际并发执行，也不将允许并行解读为保证每次返回两个调用。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create；https://developers.openai.com/api/docs/guides/function-calling。",
+  "dimension": "tools",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "In this response make exactly two independent calls: record the label cobalt and look up the existing label indigo. Neither call depends on the other. Do not answer in prose."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "record_label",
+                "description": "Record a literal label in the test fixture.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "lookup_label",
+                "description": "Read a literal label from the test fixture without updating it.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          ],
+          "tool_choice": "auto",
+          "parallel_tool_calls": true
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "choices_array",
+          "source": "response",
+          "operator": "type",
+          "pointer": "/choices",
+          "value": "array"
+        },
+        {
+          "id": "one_choice",
+          "source": "response",
+          "operator": "length_equals",
+          "pointer": "/choices",
+          "value": 1
+        },
+        {
+          "id": "assistant_role",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/message/role",
+          "value": "assistant"
+        },
+        {
+          "id": "finish_tools",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "tool_calls"
+        },
+        {
+          "id": "calls_are_array",
+          "source": "response",
+          "operator": "type",
+          "pointer": "/choices/0/message/tool_calls",
+          "value": "array"
+        },
+        {
+          "id": "two_calls",
+          "source": "response",
+          "operator": "length_equals",
+          "pointer": "/choices/0/message/tool_calls",
+          "value": 2
+        },
+        {
+          "id": "no_legacy_tool",
+          "any": [
+            {
+              "id": "no_legacy_tool_missing",
+              "source": "response",
+              "operator": "not_exists",
+              "pointer": "/choices/0/message/function_call"
+            },
+            {
+              "id": "no_legacy_tool_null",
+              "source": "response",
+              "operator": "type",
+              "pointer": "/choices/0/message/function_call",
+              "value": "null"
+            }
+          ]
+        },
+        {
+          "id": "record_label",
+          "source": "response",
+          "pointer": "/choices/0/message/tool_calls",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "record_label_type",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/type",
+              "value": "function"
+            },
+            {
+              "id": "record_label_id_type",
+              "source": "item",
+              "operator": "type",
+              "pointer": "/id",
+              "value": "string"
+            },
+            {
+              "id": "record_label_id",
+              "source": "item",
+              "operator": "non_empty",
+              "pointer": "/id",
+              "transform": "trim"
+            },
+            {
+              "id": "record_label_name",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/function/name",
+              "value": "record_label"
+            },
+            {
+              "id": "record_label_arguments",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/function/arguments",
+              "value": {
+                "label": "cobalt"
+              },
+              "transform": "json"
+            }
+          ]
+        },
+        {
+          "id": "lookup_label",
+          "source": "response",
+          "pointer": "/choices/0/message/tool_calls",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "lookup_label_type",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/type",
+              "value": "function"
+            },
+            {
+              "id": "lookup_label_id_type",
+              "source": "item",
+              "operator": "type",
+              "pointer": "/id",
+              "value": "string"
+            },
+            {
+              "id": "lookup_label_id",
+              "source": "item",
+              "operator": "non_empty",
+              "pointer": "/id",
+              "transform": "trim"
+            },
+            {
+              "id": "lookup_label_name",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/function/name",
+              "value": "lookup_label"
+            },
+            {
+              "id": "lookup_label_arguments",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/function/arguments",
+              "value": {
+                "label": "indigo"
+              },
+              "transform": "json"
+            }
+          ]
+        },
+        {
+          "id": "distinct_call_ids",
+          "source": "response",
+          "pointer": "/choices/0/message/tool_calls/1/id",
+          "operator": "not_equals",
+          "expected_from": {
+            "source": "response",
+            "pointer": "/choices/0/message/tool_calls/0/id"
+          }
+        }
+      ]
+    }
+  }
+}

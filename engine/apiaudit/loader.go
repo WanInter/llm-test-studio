@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 
+	casebundle "github.com/894x/llm-test-studio/data/cases"
 	"github.com/894x/llm-test-studio/internal/casecodec"
 	"github.com/894x/llm-test-studio/internal/domain"
 	"github.com/894x/llm-test-studio/internal/protocols"
@@ -26,8 +27,19 @@ func LoadSuiteForCases(root, suite string, ids []string) ([]CaseDefinition, erro
 	if !containsProtocol(suite) {
 		return nil, fmt.Errorf("unsupported protocol %q", suite)
 	}
+	if root == "" {
+		return nil, fmt.Errorf("case catalog root is required")
+	}
+	root, err := filepath.Abs(root)
+	if err != nil {
+		return nil, err
+	}
+	// Recognize relocated copies by a published member, not by the root's name.
+	markerPath := filepath.Join(root, "normal", "case.json")
+	const markerID = "2404b1c9-1c51-5c15-92fd-7201439422df"
+	var namedCompatScope bool
 	paths := []string{}
-	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
+	err = filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -52,6 +64,9 @@ func LoadSuiteForCases(root, suite string, ids []string) ([]CaseDefinition, erro
 		candidate, err := casecodec.DecodeFilesystemCase(path, raw)
 		if err != nil {
 			return nil, fmt.Errorf("load %s: %w", path, err)
+		}
+		if path == markerPath {
+			namedCompatScope = candidate.ID == markerID && candidate.Key == "kimi31.named_compat.normal"
 		}
 		if !candidate.SupportsProtocol(domain.Protocol(suite)) {
 			continue
@@ -79,6 +94,25 @@ func LoadSuiteForCases(root, suite string, ids []string) ([]CaseDefinition, erro
 			return nil, err
 		}
 		cases = append(cases, retired...)
+		// The published scoped root has no compatibility subtree. Use only
+		// shipped named-compat archives; never walk outside the caller's root.
+		if namedCompatScope {
+			for _, item := range retired {
+				delete(missing, item.ID)
+			}
+			for key := range missing {
+				if !strings.HasPrefix(key, "named_compat.") {
+					delete(missing, key)
+				}
+			}
+			if len(missing) != 0 {
+				retired, err := loadCompatibilityCases(casebundle.Bundle, registry, suite, missing)
+				if err != nil {
+					return nil, err
+				}
+				cases = append(cases, retired...)
+			}
+		}
 	}
 	if len(cases) == 0 {
 		return nil, fmt.Errorf("suite %s has no case directories", suite)
@@ -93,7 +127,7 @@ func loadCompatibilityCases(
 	suite string,
 	missing map[string]bool,
 ) ([]CaseDefinition, error) {
-	paths, err := fs.Glob(source, "compatibility/*/"+suite+"/*.json")
+	paths, err := fs.Glob(source, "compatibility/*/*/*.json")
 	if err != nil {
 		return nil, err
 	}
@@ -105,7 +139,7 @@ func loadCompatibilityCases(
 			return nil, err
 		}
 		candidate := entry.TestCase
-		if !missing[candidate.Key] {
+		if !missing[candidate.Key] || !candidate.SupportsProtocol(domain.Protocol(suite)) {
 			continue
 		}
 		if seen[candidate.Key] {

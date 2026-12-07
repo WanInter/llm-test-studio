@@ -293,6 +293,12 @@
     "bodyHint": "Reference declared inputs with $input and generate content with $generate. Connection details are bound when running.",
     "assertions": "Assertions (JSON)",
     "assertionsHint": "Rules are fixed in the case. [] records observations without a validation verdict.",
+    "evidenceGate": "Evidence gate",
+    "evidenceGates": {
+      "default": "Default (no gate)",
+      "exchange": "Require exchange evidence",
+      "observation": "Observation only"
+    },
     "workflow": "Protocol workflow (JSON)",
     "workflowHint": "Use null for the default protocol execution; configure explicit steps only when required.",
     "arrayRequired": "Enter a JSON array.",

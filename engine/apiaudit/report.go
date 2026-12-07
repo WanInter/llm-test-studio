@@ -27,10 +27,14 @@ func BuildReport(config RunConfig, results []CaseResult) Report {
 	}
 	dimensions := make(map[string]SummaryCounts)
 	criticalFailures := make([]string, 0)
+	var optionalObserved int
 	for _, result := range results {
 		counts := dimensions[result.Dimension]
 		switch result.Status {
 		case StatusObserved:
+			if result.optionalObservation {
+				optionalObserved++
+			}
 			report.Summary.Observed++
 			counts.Observed++
 		case StatusPass:
@@ -67,12 +71,15 @@ func BuildReport(config RunConfig, results []CaseResult) Report {
 	} else if report.Summary.Fail > 0 {
 		report.Overall = "rejected"
 		report.Verdict = fmt.Sprintf("不合格：%d 项测试失败", report.Summary.Fail)
-	} else if report.Summary.Warning > 0 || report.Summary.Unknown > 0 || report.Summary.Observed > 0 || len(results) == 0 {
+	} else if report.Summary.Warning > 0 || report.Summary.Unknown > 0 || report.Summary.Observed > optionalObserved || report.Summary.Pass == 0 {
 		report.Overall = "review"
 		report.Verdict = fmt.Sprintf("需复核：%d 项警告，%d 项无法判定，%d 项仅观察", report.Summary.Warning, report.Summary.Unknown, report.Summary.Observed)
 	} else {
 		report.Overall = "qualified"
 		report.Verdict = "合格：所有已执行测试通过"
+		if optionalObserved > 0 {
+			report.Verdict = fmt.Sprintf("合格：%d 项通过，%d 项仅观察", report.Summary.Pass, optionalObserved)
+		}
 	}
 	return report
 }

@@ -1,20 +1,21 @@
 {
   "schema_version": 3,
-  "id": "f792b630-f78c-5a35-87db-962736ed2ec7",
-  "key": "named_compat.params_logit_bias",
+  "id": "a207a354-8bdf-4348-be8e-62b4c0fb1b53",
+  "key": "kimi31.named_compat.params_logit_bias",
   "name": "params_logit_bias",
-  "description": "T1/T2 · 绑定所选模型 tokenizer 的非空 token ID 到有效 bias 值的映射；验证对象接收、数组错类型拒绝。仅以 GPT-4o mini 的 o200k_base 作为默认参考（17 对应字符 2，其他 tokenizer 应覆盖），不预设跨模型 token ID，也不由短回复推断 logits 实际变化或极端值禁用效果。 来源（2026-12-07）：https://platform.openai.com/docs/api-reference/chat/create、https://developers.openai.com/cookbook/examples/how_to_count_tokens_with_tiktoken",
-  "dimension": "parameters",
+  "description": "T1/T2 · Kimi K3.1 Pro Chat 观察项：请求定义未承诺 logit_bias；保留各步提交值和原始响应，不由 HTTP 状态推断模型支持、忽略、生效或可复现性。 保留 logit_bias 对象绑定与数组探针；默认对象仅为形状样本，不宣称 token ID 对应 Kimi 词元。参考（2026-12-08）：https://platform.kimi.ai/docs/api/chat.md",
+  "dimension": "observation",
   "enabled": true,
   "default": false,
   "severity": "normal",
   "execution_mode": "automatic",
   "definitions": {
     "openai-chat": {
+      "evidence_gate": "observation",
       "inputs": {
         "logit_bias": {
           "type": "object",
-          "description": "绑定非空 JSON 对象：键为所选 tokenizer 的十进制 token ID，值为 [-100,100] 内的非零数字。默认参考 GPT-4o mini 的 o200k_base，token 17 对应字符 2；其他 tokenizer 按模型覆盖。",
+          "description": "绑定观察用 JSON 对象；默认保留旧夹具 {\"17\":1}，不宣称该 token ID 对应 Kimi 词元。",
           "required": true,
           "default": {
             "17": 1
@@ -35,70 +36,7 @@
           }
         }
       },
-      "assertions": [
-        {
-          "id": "no_protocol_issues",
-          "source": "issues",
-          "operator": "length_equals",
-          "value": 0
-        },
-        {
-          "id": "step_0_http",
-          "source": "requests",
-          "pointer": "/0/http_status",
-          "operator": "equals",
-          "value": 200
-        },
-        {
-          "id": "step_0_one_choice",
-          "source": "requests",
-          "pointer": "/0/response/choices",
-          "operator": "length_equals",
-          "value": 1
-        },
-        {
-          "id": "step_0_success_finish",
-          "source": "requests",
-          "pointer": "/0/response/choices/0/finish_reason",
-          "operator": "equals",
-          "value": "stop"
-        },
-        {
-          "id": "step_0_text_present",
-          "source": "requests",
-          "pointer": "/0/response/choices/0/message/content",
-          "operator": "non_empty"
-        },
-        {
-          "id": "step_1_http",
-          "source": "requests",
-          "pointer": "/1/http_status",
-          "operator": "in",
-          "value": [
-            400,
-            422
-          ]
-        },
-        {
-          "id": "step_1_param_error",
-          "any": [
-            {
-              "id": "step_1_error_param",
-              "source": "requests",
-              "pointer": "/1/response/error/param",
-              "operator": "equals",
-              "value": "logit_bias"
-            },
-            {
-              "id": "step_1_error_message",
-              "source": "requests",
-              "pointer": "/1/response/error/message",
-              "operator": "contains",
-              "value": "logit_bias"
-            }
-          ]
-        }
-      ],
+      "assertions": [],
       "workflow": {
         "mode": "sequence",
         "steps": [

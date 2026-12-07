@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "id": "161777ce-2527-5710-ba1e-7558a770c16d",
-  "key": "named_compat.tool_choice_required4",
+  "id": "fd8f121c-0c7b-5cb2-80d6-30a2d32aa226",
+  "key": "kimi31.named_compat.tool_choice_required4",
   "name": "tool_choice_required4",
   "description": "显式 tool_choice=required。流式必调用场景，验证 SSE 正常结束并聚合出一个 set_fixture_flag，实参为整数 3 和布尔值 true。 不执行工具。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create；https://developers.openai.com/api/docs/guides/function-calling。",
-  "dimension": "tools",
+  "dimension": "kimi.contract",
   "enabled": true,
   "default": false,
   "severity": "normal",
@@ -195,7 +195,8 @@
           },
           "transform": "json"
         }
-      ]
+      ],
+      "evidence_gate": "exchange"
     }
   }
 }

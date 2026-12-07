@@ -19,6 +19,7 @@ const FeatureChatStreamFrames = "chat_stream_frames"
 const FeatureJSONPrefixAssertions = "json_prefix_assertions"
 const FeatureSequenceSteps = "sequence_steps"
 const FeatureAssertionFailureStatus = "assertion_failure_status"
+const FeatureEvidenceGate = "exchange_evidence_gate"
 const FeatureHTTPHeaderEvidence = "http_header_evidence"
 const FeatureProtocolComparison = "protocol_comparison"
 const FeatureOpenAIChatResponsesCreate = "openai_chat_responses_create"
@@ -81,6 +82,9 @@ func (capabilities RunnerCapabilities) SupportsJob(spec JobSpec) bool {
 					}
 					if requiresAssertionFailureStatus(definition.Assertions) {
 						features = append(features, FeatureAssertionFailureStatus)
+					}
+					if definition.EvidenceGate != "" {
+						features = append(features, FeatureEvidenceGate)
 					}
 				}
 				if entry.Performance != nil || entry.OnFailure != "" || run.Snapshot.PlanDocument.Entries[index].Name != "" {

@@ -119,6 +119,15 @@ func (service *Service) entries(ctx context.Context, metadataOnly bool) ([]Entry
 		return nil, fmt.Errorf("inspect user suite root: %w", statErr)
 	}
 	for path, value := range user {
+		if original, exists := builtin[path]; exists && original.suite.ID != value.suite.ID {
+			archived, err := service.findCompatibility(ctx, value.suite.ID)
+			if err != nil && !errors.Is(err, fs.ErrNotExist) {
+				return nil, err
+			}
+			if archived.Group == value.group && archived.Directory == value.directory {
+				builtin[path+"/"+original.suite.ID] = original
+			}
+		}
 		builtin[path] = value
 	}
 
@@ -134,6 +143,9 @@ func (service *Service) entries(ctx context.Context, metadataOnly bool) ([]Entry
 	}
 	sort.Slice(discoveredEntries, func(left, right int) bool {
 		if discoveredEntries[left].group == discoveredEntries[right].group {
+			if discoveredEntries[left].directory == discoveredEntries[right].directory {
+				return discoveredEntries[left].suite.ID < discoveredEntries[right].suite.ID
+			}
 			return discoveredEntries[left].directory < discoveredEntries[right].directory
 		}
 		return discoveredEntries[left].group < discoveredEntries[right].group
@@ -204,6 +216,27 @@ func (service *Service) Save(ctx context.Context, group, directory string, raw [
 	target := filepath.Join(targetDirectory, "suite.json")
 	if !withinRoot(service.userRoot, target) {
 		return ErrInvalid
+	}
+	// A retired overlay can occupy the same published path as its successor.
+	// Never replace it when editing the successor (or vice versa).
+	if data, err := os.ReadFile(target); err == nil {
+		occupant, err := decodeDocument(data)
+		if err != nil {
+			return err
+		}
+		if occupant.ID != suite.ID {
+			for _, id := range []string{occupant.ID, suite.ID} {
+				retired, err := service.findCompatibility(ctx, id)
+				if err != nil && !errors.Is(err, fs.ErrNotExist) {
+					return err
+				}
+				if retired.Group == group && retired.Directory == directory {
+					return ErrCollision
+				}
+			}
+		}
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return err
 	}
 	if err := fileconfig.WriteAtomically(ctx, target, raw); err != nil {
 		return fmt.Errorf("install suite file: %w", err)

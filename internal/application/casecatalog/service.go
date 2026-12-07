@@ -154,7 +154,15 @@ func (service *Service) entries(ctx context.Context, metadataOnly bool) ([]Entry
 	}
 	for key, value := range user {
 		if original, exists := builtin[key]; exists && original.testCase.ID != value.testCase.ID {
-			return nil, fmt.Errorf("%w: user override %s must preserve the built-in id", ErrCollision, key)
+			archived, err := service.findCompatibility(ctx, value.testCase.ID)
+			if err != nil && !errors.Is(err, fs.ErrNotExist) {
+				return nil, err
+			}
+			if archived.Group != value.group || archived.Directory != value.directory {
+				return nil, fmt.Errorf("%w: user override %s must preserve the built-in id", ErrCollision, key)
+			}
+			// A published path was reused. Keep the user's old ID and the new builtin.
+			builtin[key+"/"+original.testCase.ID] = original
 		}
 		builtin[key] = value
 	}
@@ -170,6 +178,9 @@ func (service *Service) entries(ctx context.Context, metadataOnly bool) ([]Entry
 	}
 	sort.Slice(discoveredEntries, func(left, right int) bool {
 		if discoveredEntries[left].group == discoveredEntries[right].group {
+			if discoveredEntries[left].directory == discoveredEntries[right].directory {
+				return discoveredEntries[left].testCase.ID < discoveredEntries[right].testCase.ID
+			}
 			return discoveredEntries[left].directory < discoveredEntries[right].directory
 		}
 		return discoveredEntries[left].group < discoveredEntries[right].group
@@ -215,7 +226,13 @@ func (service *Service) findCompatibility(ctx context.Context, id string) (Entry
 	if err != nil {
 		return Entry{}, fmt.Errorf("%w: %v", ErrInvalid, err)
 	}
-	return Entry{Group: entry.Group, Directory: entry.Directory, Source: SourceBuiltin, TestCase: entry.TestCase}, nil
+	group := entry.Group
+	// These archives are filed by protocol, but v2.1 user overrides live
+	// under the original named-compat group, including multi-protocol Cases.
+	if strings.HasPrefix(entry.TestCase.Key, "named_compat.") {
+		group = "named-compat"
+	}
+	return Entry{Group: group, Directory: entry.Directory, Source: SourceBuiltin, TestCase: entry.TestCase}, nil
 }
 
 func (service *Service) SaveCase(ctx context.Context, group, directory string, testCase domain.TestCase) error {
@@ -269,6 +286,12 @@ func (service *Service) Save(ctx context.Context, group, directory string, raw [
 		samePath := current.Group == group && current.Directory == directory
 		sameID := current.TestCase.ID == testCase.ID
 		if samePath != sameID {
+			if samePath && current.Source == SourceBuiltin {
+				archived, err := service.findCompatibility(ctx, testCase.ID)
+				if err == nil && archived.Group == group && archived.Directory == directory {
+					continue
+				}
+			}
 			return ErrCollision
 		}
 	}

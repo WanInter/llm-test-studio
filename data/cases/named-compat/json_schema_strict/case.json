@@ -1,16 +1,17 @@
 {
   "schema_version": 3,
-  "id": "6b9315bb-d1cb-5c97-ab10-f27169187623",
-  "key": "named_compat.json_schema_strict",
+  "id": "3fd459d9-2b6f-4f25-bee1-31acb8c86f52",
+  "key": "kimi31.named_compat.json_schema_strict",
   "name": "json_schema_strict",
-  "description": "OpenAI Chat 严格结构化输出负例：strict=true，但根对象省略 additionalProperties。前提是同一模型和渠道通过 json_schema_strict_with_no_additional。仅 HTTP 400、invalid_request_error 且错误明确指向缺失或必须设置为 false 的 additionalProperties 才通过；不把通用拒绝、静默补齐或返回合规业务对象算通过。 来源（2026-12-07）：https://developers.openai.com/api/docs/guides/structured-outputs#additionalproperties-false-must-always-be-set-in-objects。",
-  "dimension": "structured-output",
+  "description": "T1 · K3.1 Pro Chat 严格结构化输出正例：根对象省略 additionalProperties。正常结束且可见正文为原始 JSON 对象，包含枚举 item=apricot 和整数 count=12；允许但不要求额外字段。来源（2026-12-08）：https://platform.kimi.ai/docs/guide/response_format.md。",
+  "dimension": "kimi.contract",
   "enabled": true,
   "default": false,
   "severity": "normal",
   "execution_mode": "automatic",
   "definitions": {
     "openai-chat": {
+      "evidence_gate": "exchange",
       "inputs": {},
       "request": {
         "body": {
@@ -52,21 +53,64 @@
           "id": "http_status",
           "source": "http.status",
           "operator": "equals",
-          "value": 400
+          "value": 200
         },
         {
-          "id": "error_type",
+          "id": "no_protocol_issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "no_error",
+          "source": "response",
+          "operator": "not_exists",
+          "pointer": "/error"
+        },
+        {
+          "id": "finished",
           "source": "response",
           "operator": "equals",
-          "value": "invalid_request_error",
-          "pointer": "/error/type"
+          "value": "stop",
+          "pointer": "/choices/0/finish_reason"
         },
         {
-          "id": "missing_additional_properties",
+          "id": "visible_content_is_string",
           "source": "response",
-          "operator": "regex",
-          "value": "(?i)(additionalProperties['\"`]?\\s+(is\\s+(missing|required)|must\\s+be\\s+(set\\s+to\\s+)?['\"`]?false)|missing\\s+(required\\s+)?((property|keyword)\\s+)?['\"`]?additionalProperties)",
-          "pointer": "/error/message"
+          "operator": "type",
+          "pointer": "/choices/0/message/content",
+          "value": "string"
+        },
+        {
+          "id": "json_answer_object",
+          "source": "text",
+          "operator": "type",
+          "value": "object",
+          "transform": "json"
+        },
+        {
+          "id": "item_enum",
+          "source": "text",
+          "operator": "equals",
+          "value": "apricot",
+          "pointer": "/item",
+          "transform": "json"
+        },
+        {
+          "id": "count_is_integer",
+          "source": "text",
+          "operator": "type",
+          "value": "integer",
+          "pointer": "/count",
+          "transform": "json"
+        },
+        {
+          "id": "count_fixture_value",
+          "source": "text",
+          "operator": "equals",
+          "value": 12,
+          "pointer": "/count",
+          "transform": "json"
         }
       ]
     }

@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/894x/llm-test-studio/internal/application/runs"
@@ -37,7 +38,14 @@ func TestNamedCompatibilityQuickTaskIncludesAllPublishedGroups(t *testing.T) {
 	if len(listed) != 1 || listed[0].Name != "Kimi-Waninter-接口兼容性 · 全量测试" {
 		t.Fatalf("expected one selectable named compatibility suite, found %d", len(listed))
 	}
-	full := listed[0]
+	current := listed[0]
+	if current.Key != "openai-chat.named-compat.kimi-k3.1-pro" {
+		t.Fatalf("unexpected selectable suite %q", current.Key)
+	}
+	full, err := repository.GetSuite(ctx, "a27a74c3-c193-5c39-b2b3-f36b97fffa67")
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	// These are the Suite IDs stored in plans created with v2.0.0.
 	oldIDs := []string{
@@ -62,10 +70,20 @@ func TestNamedCompatibilityQuickTaskIncludesAllPublishedGroups(t *testing.T) {
 			}
 		}
 	}
-	if len(members) != 58 || !slices.Equal(full.Cases, members) || !reflect.DeepEqual(full.Inputs, inputs) {
+	if len(members) != 58 || len(inputs) != 10 || !slices.Equal(full.Cases, members) || !reflect.DeepEqual(full.Inputs, inputs) {
 		t.Fatal("merged suite changed the published case order or input bindings")
 	}
+	oldNames := runNamedCompatibility(t, repository, full, responseCases)
+	newNames := runNamedCompatibility(t, repository, current, nil)
+	if !slices.Equal(oldNames, newNames) {
+		t.Fatal("current suite changed the published member names or order")
+	}
+}
 
+func runNamedCompatibility(t *testing.T, repository Catalog, full domain.Suite, responseCases map[string]bool) []string {
+	t.Helper()
+	ctx := t.Context()
+	current := responseCases == nil
 	preparer, err := runs.NewPreparer(runs.PreparationDependencies{
 		Repository: Runtime{Catalog: repository}, QuickTasks: repository,
 		Credentials: credentials.NewMemoryStore(), Clock: &filesystemRuntimeClock{next: full.CreatedAt},
@@ -80,6 +98,8 @@ func TestNamedCompatibilityQuickTaskIncludesAllPublishedGroups(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(preparer.Close)
+	const imageURL = `"https://fixture.invalid/custom-image.png"`
+	var boundImageRequests atomic.Int32
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var body map[string]json.RawMessage
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
@@ -95,6 +115,9 @@ func TestNamedCompatibilityQuickTaskIncludesAllPublishedGroups(t *testing.T) {
 			if body["messages"] == nil {
 				t.Error("Chat endpoint received a non-Chat body")
 			}
+			if strings.Contains(string(body["messages"]), imageURL) {
+				boundImageRequests.Add(1)
+			}
 			// Supply the references needed to render the next tool-history request.
 			io.WriteString(w, `{"choices":[{"message":{
 				"content":"OK","reasoning_content":"fixture","tool_calls":[{"id":"call_1"}]
@@ -105,15 +128,24 @@ func TestNamedCompatibilityQuickTaskIncludesAllPublishedGroups(t *testing.T) {
 			}
 			switch {
 			case string(body["background"]) == "true":
+				if string(body["stream"]) != "true" {
+					t.Error("background request lost stream=true")
+				}
 				w.Header().Set("Content-Type", "text/event-stream")
 				io.WriteString(w, "data: "+`{"type":"response.created","response":{"id":"r1"}}`+"\n\n")
 				io.WriteString(w, "data: "+`{"type":"response.completed","response":{"id":"r1",`+
 					`"background":true,"status":"completed","output":[{"type":"message",`+
 					`"content":[{"type":"output_text","text":"BLUE"}]}]}}`+"\n\n")
 			case body["tools"] != nil:
+				if !strings.Contains(string(body["tools"]), `"fixture_registry"`) {
+					t.Error("namespace request lost its tool registry")
+				}
 				io.WriteString(w, `{"status":"completed","output":[{"type":"function_call",
 					"namespace":"fixture_registry","name":"lookup_label","call_id":"c1","arguments":"{\"label\":\"cerulean\"}"}]}`)
 			default:
+				if !strings.Contains(string(body["input"]), `"compaction_trigger"`) {
+					t.Error("compact request lost its input trigger")
+				}
 				io.WriteString(w, `{"status":"completed","output":[{"type":"compaction","encrypted_content":"fixture"}]}`)
 			}
 		default:
@@ -121,16 +153,20 @@ func TestNamedCompatibilityQuickTaskIncludesAllPublishedGroups(t *testing.T) {
 		}
 	}))
 	t.Cleanup(server.Close)
-	prepared, lease, err := preparer.BuildQuickTask(ctx, runs.QuickTaskCommand{
+	command := runs.QuickTaskCommand{
 		SuiteID: full.ID, Model: "test", RequestTimeoutSeconds: 30,
 		BaseURL: server.URL + "/gateway/v1/chat/completions", APIKey: "test-secret",
-	})
+	}
+	if current {
+		command.Inputs = map[string]json.RawMessage{"image_url": json.RawMessage(imageURL)}
+	}
+	prepared, lease, err := preparer.BuildQuickTask(ctx, command)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer lease.Close()
 	entries := prepared.Snapshot.Entries
-	if len(entries) != 1 || len(entries[0].CaseDefinitions) != len(members) {
+	if len(entries) != 1 || len(entries[0].CaseDefinitions) != 58 {
 		t.Fatal("expected one quick-task entry containing every case")
 	}
 	run, err := domain.NewRun(prepared.Meta, prepared.PlanID, prepared.Snapshot)
@@ -138,6 +174,21 @@ func TestNamedCompatibilityQuickTaskIncludesAllPublishedGroups(t *testing.T) {
 		t.Fatal(err)
 	}
 	entry := entries[0]
+	names := []string{}
+	byID := map[string]string{}
+	wantExchanges := map[string]int{}
+	for _, c := range entry.CaseDefinitions {
+		names = append(names, c.Name)
+		byID[c.ID] = c.Name
+		spec, err := c.SpecFor(full.Protocol)
+		if err != nil {
+			t.Fatal(err)
+		}
+		wantExchanges[c.ID] = 1
+		if spec.Workflow != nil {
+			wantExchanges[c.ID] += len(spec.Workflow.Steps)
+		}
+	}
 	executor := runs.NewProtocolExecutor(server.Client().Transport)
 	seen := map[string]bool{}
 	requests := map[string]int{}
@@ -149,12 +200,24 @@ func TestNamedCompatibilityQuickTaskIncludesAllPublishedGroups(t *testing.T) {
 		}
 		seen[result.CaseID] = true
 		path := protocol.OpenAIChatPath
-		if responseCases[result.CaseID] {
+		name := byID[result.CaseID]
+		responses := responseCases[result.CaseID]
+		if current {
+			responses = name == "responses_background" || name == "params_compact_type" || name == "tool_namespace"
+			if len(result.Observation.Exchanges) != wantExchanges[result.CaseID] {
+				return fmt.Errorf("%s sent %d requests, want %d", name, len(result.Observation.Exchanges), wantExchanges[result.CaseID])
+			}
+		}
+		if responses {
 			path = protocol.OpenAIResponsesPath
 			if result.Observation.Protocol != protocol.OpenAIResponses {
 				return fmt.Errorf("Responses case %s reported protocol %s", result.CaseID, result.Observation.Protocol)
 			}
-			if result.Verification.Status != testspec.VerdictPassed {
+			want := testspec.VerdictPassed
+			if current && name != "tool_namespace" {
+				want = testspec.VerdictNotApplicable
+			}
+			if result.Verification.Status != want {
 				return fmt.Errorf("Responses case %s: %s", result.CaseID, result.Verification.Status)
 			}
 		}
@@ -169,7 +232,11 @@ func TestNamedCompatibilityQuickTaskIncludesAllPublishedGroups(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(seen) != 58 || requests[protocol.OpenAIChatPath] != 95 || requests[protocol.OpenAIResponsesPath] != 3 {
+	if len(seen) != 58 || !current && requests[protocol.OpenAIChatPath] != 95 || requests[protocol.OpenAIResponsesPath] != 3 {
 		t.Fatalf("executed %d cases: %v", len(seen), requests)
 	}
+	if current && boundImageRequests.Load() == 0 {
+		t.Fatal("no request used the image URL supplied to the quick task")
+	}
+	return names
 }

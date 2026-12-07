@@ -116,7 +116,7 @@ func (client *Client) Execute(ctx context.Context, execution Execution) (testspe
 		Settings: execution.Settings, Transport: client, Assets: execution.Assets,
 	})
 	observation.Model = state.channel.UpstreamModelName
-	verdict := testspec.Evaluate(execution.Spec.Assertions, observation)
+	verdict := execution.Spec.Evaluate(observation)
 	result := testspec.Result{Observation: observation, Verdict: verdict}
 	state.mu.Lock()
 	secret := string(state.secret)

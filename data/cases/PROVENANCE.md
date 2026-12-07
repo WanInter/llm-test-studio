@@ -13,9 +13,17 @@ Before a public release, externally hosted fixtures should be moved to project-c
 
 ## Named compatibility cases
 
-The red square and OCR digits are project-generated images. The digit image and sequence video also use the repository's Apache-2.0 `fixtures/number-7.png` and `fixtures/number-sequence-3-7-4.mp4`; URL defaults pin revision `ce036f81aabd6a056095c1188112203eb7f2705f`. The inline video is a smaller transcode of the same sequence.
+The red square and OCR digits are project-generated images. The digit image and sequence video also use the repository's Apache-2.0 `fixtures/number-7.png` and `fixtures/number-sequence-3-7-4.mp4` from revision `ce036f81aabd6a056095c1188112203eb7f2705f`. The inline video is a smaller transcode of the same sequence.
 
-The two audio inputs use the 11-second [whisper.cpp JFK sample](https://github.com/ggml-org/whisper.cpp/blob/b0a11594aec50892a02cd8d129eee2dfe93a8bb8/samples/jfk.wav) from Kennedy's inaugural address. The [JFK Library recording record](https://www.jfklibrary.org/asset-viewer/archives/jfkwha-001) identifies the recording as public domain in the United States. The inline MP3 is a transcode; the URL input points to the pinned WAV. All remote media URL inputs can be overridden.
+The two audio inputs use the 11-second [whisper.cpp JFK sample](https://github.com/ggml-org/whisper.cpp/blob/b0a11594aec50892a02cd8d129eee2dfe93a8bb8/samples/jfk.wav) from Kennedy's inaugural address. The [JFK Library recording record](https://www.jfklibrary.org/asset-viewer/archives/jfkwha-001) identifies the recording as public domain in the United States. The inline MP3 is a transcode of the original WAV.
+
+The Kimi K3.1 channel cases use Software Heritage's raw-content HTTPS URLs with neutral filenames. Anonymous GETs without custom headers returned HTTP 200 and byte-for-byte matches to the original assets. The archive returns the MP4 and WAV as attachments with the listed filenames, not with media-specific content types. These are fixture checks, not channel test results. All remote media inputs can be overridden with neutral HTTPS URLs serving the same bytes.
+
+| Filename | Git blob SHA-1 | GET Content-Type | Bytes | SHA-256 |
+| --- | --- | --- | ---: | --- |
+| `sample.png` | `a5c382fd65ce8700a3e4b6a94e81c20481eba42c` | `image/png` | 11803 | `5afc094c795fc75bfd774def799845057a70d3fb9983e91f9318d6488305d55a` |
+| `clip.mp4` | `7c0c8d7c00f687ce3232edeca56679072e82e9dc` | `application/octet-stream` | 201918 | `de6b570be693b409ff6f8c5df78405615a99ce47a2dd6a9705a94dcb48d1a116` |
+| `sample.wav` | `3184d372cd2f8b804d3a540c70ec50d927b335d2` | `application/octet-stream` | 352078 | `59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e` |
 
 ## Kimi Vendor Verifier material
 

@@ -125,6 +125,7 @@ func completeTaskCapabilities() RunnerCapabilities {
 			FeatureJSONPrefixAssertions,
 			FeatureSequenceSteps,
 			FeatureAssertionFailureStatus,
+			FeatureEvidenceGate,
 			FeatureHTTPHeaderEvidence,
 			FeatureOpenAIChatResponsesCreate,
 		},

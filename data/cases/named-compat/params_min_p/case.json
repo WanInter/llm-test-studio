@@ -1,16 +1,17 @@
 {
   "schema_version": 3,
-  "id": "59501e21-dfa4-5d96-8022-c5b399d5d9bb",
-  "key": "named_compat.params_min_p",
+  "id": "8abba45b-2600-4b29-a801-49214d94245f",
+  "key": "kimi31.named_compat.params_min_p",
   "name": "params_min_p",
-  "description": "T1/T2 · vLLM Chat 扩展，不属于 OpenAI 基础契约。检查 [0,1] 边界、内部值及两端外侧的字段级拒绝；不证明相对概率过滤生效。先选择支持该扩展的部署。 来源（2026-12-07）：https://docs.vllm.ai/en/stable/serving/online_serving/openai_compatible_server/#chat-api、https://docs.vllm.ai/en/stable/api/vllm/sampling_params/#vllm.sampling_params.SamplingParams",
-  "dimension": "parameters",
+  "description": "T1/T2 · Kimi K3.1 Pro Chat 观察项：请求定义未承诺 min_p；保留各步提交值和原始响应，不由 HTTP 状态推断模型支持、忽略、生效或可复现性。参考（2026-12-08）：https://platform.kimi.ai/docs/api/chat.md",
+  "dimension": "observation",
   "enabled": true,
   "default": false,
   "severity": "normal",
   "execution_mode": "automatic",
   "definitions": {
     "openai-chat": {
+      "evidence_gate": "observation",
       "inputs": {},
       "request": {
         "body": {
@@ -24,153 +25,7 @@
           "min_p": 0
         }
       },
-      "assertions": [
-        {
-          "id": "no_protocol_issues",
-          "source": "issues",
-          "operator": "length_equals",
-          "value": 0
-        },
-        {
-          "id": "step_0_http",
-          "source": "requests",
-          "pointer": "/0/http_status",
-          "operator": "equals",
-          "value": 200
-        },
-        {
-          "id": "step_0_one_choice",
-          "source": "requests",
-          "pointer": "/0/response/choices",
-          "operator": "length_equals",
-          "value": 1
-        },
-        {
-          "id": "step_0_success_finish",
-          "source": "requests",
-          "pointer": "/0/response/choices/0/finish_reason",
-          "operator": "equals",
-          "value": "stop"
-        },
-        {
-          "id": "step_0_text_present",
-          "source": "requests",
-          "pointer": "/0/response/choices/0/message/content",
-          "operator": "non_empty"
-        },
-        {
-          "id": "step_1_http",
-          "source": "requests",
-          "pointer": "/1/http_status",
-          "operator": "equals",
-          "value": 200
-        },
-        {
-          "id": "step_1_one_choice",
-          "source": "requests",
-          "pointer": "/1/response/choices",
-          "operator": "length_equals",
-          "value": 1
-        },
-        {
-          "id": "step_1_success_finish",
-          "source": "requests",
-          "pointer": "/1/response/choices/0/finish_reason",
-          "operator": "equals",
-          "value": "stop"
-        },
-        {
-          "id": "step_1_text_present",
-          "source": "requests",
-          "pointer": "/1/response/choices/0/message/content",
-          "operator": "non_empty"
-        },
-        {
-          "id": "step_2_http",
-          "source": "requests",
-          "pointer": "/2/http_status",
-          "operator": "equals",
-          "value": 200
-        },
-        {
-          "id": "step_2_one_choice",
-          "source": "requests",
-          "pointer": "/2/response/choices",
-          "operator": "length_equals",
-          "value": 1
-        },
-        {
-          "id": "step_2_success_finish",
-          "source": "requests",
-          "pointer": "/2/response/choices/0/finish_reason",
-          "operator": "equals",
-          "value": "stop"
-        },
-        {
-          "id": "step_2_text_present",
-          "source": "requests",
-          "pointer": "/2/response/choices/0/message/content",
-          "operator": "non_empty"
-        },
-        {
-          "id": "step_3_http",
-          "source": "requests",
-          "pointer": "/3/http_status",
-          "operator": "in",
-          "value": [
-            400,
-            422
-          ]
-        },
-        {
-          "id": "step_3_param_error",
-          "any": [
-            {
-              "id": "step_3_error_param",
-              "source": "requests",
-              "pointer": "/3/response/error/param",
-              "operator": "equals",
-              "value": "min_p"
-            },
-            {
-              "id": "step_3_error_message",
-              "source": "requests",
-              "pointer": "/3/response/error/message",
-              "operator": "contains",
-              "value": "min_p"
-            }
-          ]
-        },
-        {
-          "id": "step_4_http",
-          "source": "requests",
-          "pointer": "/4/http_status",
-          "operator": "in",
-          "value": [
-            400,
-            422
-          ]
-        },
-        {
-          "id": "step_4_param_error",
-          "any": [
-            {
-              "id": "step_4_error_param",
-              "source": "requests",
-              "pointer": "/4/response/error/param",
-              "operator": "equals",
-              "value": "min_p"
-            },
-            {
-              "id": "step_4_error_message",
-              "source": "requests",
-              "pointer": "/4/response/error/message",
-              "operator": "contains",
-              "value": "min_p"
-            }
-          ]
-        }
-      ],
+      "assertions": [],
       "workflow": {
         "mode": "sequence",
         "steps": [

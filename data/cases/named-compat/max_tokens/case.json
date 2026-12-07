@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "id": "cf7d3c61-4e2f-5117-b0f8-70bf1fc626eb",
-  "key": "named_compat.max_tokens",
+  "id": "6c1546ac-0340-50cc-bc45-fb2dc797dfc7",
+  "key": "kimi31.named_compat.max_tokens",
   "name": "max_tokens",
   "description": "T1 · 在支持旧字段 max_tokens 的模型上给足长生成任务，验证 16-token 预算被用尽并以 length 结束；字段已弃用，不适用于 o 系列，不覆盖最小、最大或默认预算。 来源（2026-12-07）：https://platform.openai.com/docs/api-reference/chat/create",
-  "dimension": "parameters",
+  "dimension": "kimi.contract",
   "enabled": true,
   "default": false,
   "severity": "normal",
@@ -58,7 +58,8 @@
           "operator": "equals",
           "value": 16
         }
-      ]
+      ],
+      "evidence_gate": "exchange"
     }
   }
 }

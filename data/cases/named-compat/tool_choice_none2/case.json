@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "id": "8a45a439-4ac5-504d-b322-46ebf79e736d",
-  "key": "named_compat.tool_choice_none2",
+  "id": "4deb6aae-f8fb-53b5-931d-f6809b0149ec",
+  "key": "kimi31.named_compat.tool_choice_none2",
   "name": "tool_choice_none2",
   "description": "显式 tool_choice=none。单工具且提示明确要求调用；若调用不可用则回复 NO_LOOKUP_42。检查没有实际调用且返回兜底文本。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create。",
-  "dimension": "tools",
+  "dimension": "kimi.contract",
   "enabled": true,
   "default": false,
   "severity": "normal",
@@ -148,7 +148,8 @@
             }
           ]
         }
-      ]
+      ],
+      "evidence_gate": "exchange"
     }
   }
 }

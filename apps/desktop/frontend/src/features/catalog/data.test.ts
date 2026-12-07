@@ -4,6 +4,26 @@ import { parseCatalogSnapshot, parseSuiteInput, selectCatalog } from "./data"
 import { FILE_CATALOG, FILE_INPUT } from "@/test/local-file-fixture"
 
 describe("reference-only protocol catalog", () => {
+  it("preserves optional evidence gates in Case definitions and protocol defaults", () => {
+    const catalog = structuredClone(FIXTURE_CATALOG)
+    catalog.test_cases[0].definitions["openai-chat"]!.evidence_gate = "exchange"
+    catalog.case_types[0].default_spec.evidence_gate = "observation"
+    const parsed = parseCatalogSnapshot(catalog)
+    expect(parsed).toEqual(catalog)
+    expect(parsed.test_cases[1].definitions["openai-chat"]).not.toHaveProperty("evidence_gate")
+    expect(parsed.case_types[1].default_spec).not.toHaveProperty("evidence_gate")
+  })
+
+  it.each(["unknown", "", null, undefined, false])("rejects an invalid evidence gate at both definition boundaries: %j", evidence_gate => {
+    const catalog = structuredClone(FIXTURE_CATALOG)
+    const spec = catalog.test_cases[0].definitions["openai-chat"]!
+    Object.assign(spec, { evidence_gate })
+    expect(() => parseCatalogSnapshot(catalog)).toThrow()
+    delete spec.evidence_gate
+    Object.assign(catalog.case_types[0].default_spec, { evidence_gate })
+    expect(() => parseCatalogSnapshot(catalog)).toThrow()
+  })
+
   it("preserves optional case descriptions and accepts existing cases without the field", () => {
     const catalog = structuredClone(FIXTURE_CATALOG)
     delete catalog.test_cases[0].description

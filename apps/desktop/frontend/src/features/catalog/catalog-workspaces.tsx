@@ -693,6 +693,8 @@ function SuiteInspector({ suite, catalog }: { suite: CatalogSuite; catalog: Cata
 function CaseInspector({ testCase, catalog }: { testCase: CatalogTestCase; catalog: CatalogSnapshot }) {
   const { t: tx } = useTranslation()
   const { t } = useTranslation("catalog")
+  const evidenceGates = Object.entries(testCase.definitions).flatMap(([protocol, spec]) => spec.evidence_gate
+    ? [`${PROTOCOL_LABELS[protocol as CatalogProtocol]}: ${t(`protocolDesign.evidenceGates.${spec.evidence_gate}`)}`] : [])
   return (
     <>
       <InspectorHeader title={testCase.name} subtitle={testCase.id} />
@@ -701,6 +703,7 @@ function CaseInspector({ testCase, catalog }: { testCase: CatalogTestCase; catal
         <InspectorRow label={tx("desktop:catalog_source_key")} value={testCase.key} />
         <CatalogDescriptionRow description={testCase.description?.trim() || t("cases.noCaseDescription")} />
         <InspectorRow label={t("protocolDesign.supportedProtocols")} value={caseProtocolLabel(testCase)} />
+        {evidenceGates.length ? <InspectorRow label={t("protocolDesign.evidenceGate")} value={evidenceGates.join(" · ")} /> : null}
         <InspectorRow label={tx("desktop:catalog_dimension")} value={testCase.dimension} />
         <InspectorRow label={tx("desktop:catalog_execution_policy")} value={t(casePolicyKey(testCase))} />
         <InspectorRow label={tx("desktop:catalog_severity")} value={testCase.severity === "critical" ? tx("desktop:catalog_critical") : tx("desktop:catalog_normal")} />

@@ -108,6 +108,7 @@ func RunCase(ctx context.Context, doer HTTPDoer, config RunConfig, planned Plann
 		outcome.Status = StatusFail
 	case testspec.VerdictNotApplicable:
 		outcome.Status = StatusObserved
+		outcome.optionalObservation = planned.Case.Spec.EvidenceGate == testspec.GateObservation
 	}
 	if result.Observation.HTTPStatus != nil {
 		outcome.HTTPStatus = *result.Observation.HTTPStatus

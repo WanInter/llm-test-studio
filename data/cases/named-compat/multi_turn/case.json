@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "id": "37d747c6-b7e9-5fa0-a1f3-db49f42f1ea8",
-  "key": "named_compat.multi_turn",
+  "id": "a6ad0808-b8dc-5f46-b3dd-350be2905413",
+  "key": "kimi31.named_compat.multi_turn",
   "name": "multi_turn",
   "description": "单请求显式回放两轮 user/assistant 历史，检查最终答复同时使用历史中的两个字面值；不涉及服务器会话状态。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create。",
-  "dimension": "messages",
+  "dimension": "channel.compatibility",
   "enabled": true,
   "default": false,
   "severity": "normal",
@@ -142,7 +142,8 @@
             }
           ]
         }
-      ]
+      ],
+      "evidence_gate": "exchange"
     }
   }
 }

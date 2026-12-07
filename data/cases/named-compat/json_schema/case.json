@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "id": "b53e1575-bd33-5a78-bef4-dc4515b32751",
-  "key": "named_compat.json_schema",
+  "id": "a2b652f9-83c1-5433-be1c-2076e4a85f3a",
+  "key": "kimi31.named_compat.json_schema",
   "name": "json_schema",
   "description": "OpenAI Chat response_format.type=json_schema，省略 strict（文档默认 false）。使用支持 JSON Schema 的模型；通过条件为 HTTP 200、正常结束且解析结果精确匹配 apricot 和整数 12。12 为自定样例值；单次成功不等于有严格约束保证。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create。",
-  "dimension": "structured-output",
+  "dimension": "kimi.contract",
   "enabled": true,
   "default": false,
   "severity": "normal",
@@ -62,6 +62,13 @@
           "pointer": "/choices/0/finish_reason"
         },
         {
+          "id": "visible_content_type",
+          "source": "response",
+          "pointer": "/choices/0/message/content",
+          "operator": "type",
+          "value": "string"
+        },
+        {
           "id": "json_answer",
           "source": "text",
           "operator": "equals",
@@ -79,7 +86,8 @@
           "pointer": "/count",
           "transform": "json"
         }
-      ]
+      ],
+      "evidence_gate": "exchange"
     }
   }
 }

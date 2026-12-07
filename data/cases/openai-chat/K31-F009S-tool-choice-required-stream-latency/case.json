@@ -1,0 +1,163 @@
+{
+  "schema_version": 3,
+  "id": "82eeeca3-7a84-5a9a-be4d-bdfed13f1e22",
+  "key": "k31.ops.tool_choice_required_stream_latency",
+  "name": "K3.1 Pro · 工具调用 · tool_choice=required · 流式短请求 30 秒内完成",
+  "description": "T1；kimi-k3.1-pro；流式短请求声明单个 get_weather 工具并传 tool_choice=required，city 用单值枚举使参数可确定。契约部分：本轮至少一次工具调用、finish_reason=tool_calls、首个调用为 get_weather 且 arguments 解析为 {\"city\":\"北京\"}，SSE 正常终态、单次 finish、最终 usage、[DONE] 后无数据。运维部分（非官方契约）：首个内容帧（含推理或工具增量）≤ 15 秒、端到端 ≤ 30 秒，对应客户端 30 秒读超时；用于发现上游首帧后长时间无内容的停顿。来源：https://platform.kimi.com/docs/guide/use-tool-choice；2026-12-05。",
+  "dimension": "tools",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "查询北京天气。"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "get_weather",
+                "description": "查询指定城市的实时天气",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "city": {
+                      "type": "string",
+                      "description": "城市名称",
+                      "enum": [
+                        "北京"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "city"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          ],
+          "tool_choice": "required",
+          "max_tokens": 4096,
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "status",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "stream_completed",
+          "source": "stream.completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "no_issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "single_finish",
+          "source": "metrics",
+          "operator": "equals",
+          "pointer": "/stream_finish_count",
+          "value": 1
+        },
+        {
+          "id": "final_usage",
+          "source": "metrics",
+          "operator": "equals",
+          "pointer": "/stream_final_usage_count",
+          "value": 1
+        },
+        {
+          "id": "no_data_after_done",
+          "source": "metrics",
+          "operator": "equals",
+          "pointer": "/stream_data_after_done",
+          "value": 0
+        },
+        {
+          "id": "no_content_after_finish",
+          "source": "metrics",
+          "operator": "equals",
+          "pointer": "/stream_content_after_finish",
+          "value": 0
+        },
+        {
+          "id": "valid_deltas",
+          "source": "metrics",
+          "operator": "equals",
+          "pointer": "/stream_invalid_delta_count",
+          "value": 0
+        },
+        {
+          "id": "finish_tool_calls",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "tool_calls"
+        },
+        {
+          "id": "tool_calls_present",
+          "source": "response",
+          "operator": "non_empty",
+          "pointer": "/choices/0/message/tool_calls"
+        },
+        {
+          "id": "tool_name",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/message/tool_calls/0/function/name",
+          "value": "get_weather"
+        },
+        {
+          "id": "tool_arguments",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/message/tool_calls/0/function/arguments",
+          "value": {
+            "city": "北京"
+          },
+          "transform": "json"
+        },
+        {
+          "id": "usage_object",
+          "source": "usage",
+          "operator": "type",
+          "value": "object"
+        },
+        {
+          "id": "first_content_within_15s",
+          "source": "metrics",
+          "operator": "lte",
+          "pointer": "/ttft_ms",
+          "value": 15000
+        },
+        {
+          "id": "e2e_within_30s",
+          "source": "metrics",
+          "operator": "lte",
+          "pointer": "/e2e_ms",
+          "value": 30000
+        }
+      ]
+    }
+  }
+}

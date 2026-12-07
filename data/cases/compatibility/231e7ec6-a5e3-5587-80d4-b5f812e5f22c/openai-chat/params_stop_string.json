@@ -1,0 +1,168 @@
+{
+  "schema_version": 3,
+  "id": "231e7ec6-a5e3-5587-80d4-b5f812e5f22c",
+  "key": "named_compat.params_stop_string",
+  "name": "params_stop_string",
+  "description": "T1/T2 · 在支持 stop 的模型上用无 stop 的复制请求作对照；对照须给出完整文字，设置字符串后须精确截断、排除标记和尾文并以 stop 结束；另验证数值类型错误。若模型不精确复制原文，对照不成立；不覆盖字符串字节边界或流式分块。 来源（2026-12-07）：https://platform.openai.com/docs/api-reference/chat/create",
+  "dimension": "parameters",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Copy only the text inside these quotation marks, exactly, with no quotes, markdown or newlines: \"alpha|ENDMARK|omega\""
+            }
+          ],
+          "max_completion_tokens": 64
+        }
+      },
+      "assertions": [
+        {
+          "id": "no_protocol_issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "step_0_http",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step_0_one_choice",
+          "source": "requests",
+          "pointer": "/0/response/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "step_0_success_finish",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "step_0_text_present",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "step_0_baseline_text",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/content",
+          "operator": "equals",
+          "value": "alpha|ENDMARK|omega"
+        },
+        {
+          "id": "step_1_http",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step_1_one_choice",
+          "source": "requests",
+          "pointer": "/1/response/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "step_1_success_finish",
+          "source": "requests",
+          "pointer": "/1/response/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "step_1_text_present",
+          "source": "requests",
+          "pointer": "/1/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "step_1_truncated_text",
+          "source": "requests",
+          "pointer": "/1/response/choices/0/message/content",
+          "operator": "equals",
+          "value": "alpha"
+        },
+        {
+          "id": "step_2_http",
+          "source": "requests",
+          "pointer": "/2/http_status",
+          "operator": "in",
+          "value": [
+            400,
+            422
+          ]
+        },
+        {
+          "id": "step_2_param_error",
+          "any": [
+            {
+              "id": "step_2_error_param",
+              "source": "requests",
+              "pointer": "/2/response/error/param",
+              "operator": "equals",
+              "value": "stop"
+            },
+            {
+              "id": "step_2_error_message",
+              "source": "requests",
+              "pointer": "/2/response/error/message",
+              "operator": "contains",
+              "value": "stop"
+            }
+          ]
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "with_stop",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Copy only the text inside these quotation marks, exactly, with no quotes, markdown or newlines: \"alpha|ENDMARK|omega\""
+                  }
+                ],
+                "max_completion_tokens": 64,
+                "stop": "|ENDMARK|"
+              }
+            }
+          },
+          {
+            "id": "invalid_stop",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Copy only the text inside these quotation marks, exactly, with no quotes, markdown or newlines: \"alpha|ENDMARK|omega\""
+                  }
+                ],
+                "max_completion_tokens": 64,
+                "stop": 24
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "id": "702ce572-fef5-5d48-95fd-f9ad9b90e910",
-  "key": "named_compat.reasoning_tool_history",
+  "id": "cfcdc627-fd17-510f-a476-46b472af0b00",
+  "key": "kimi31.named_compat.reasoning_tool_history",
   "name": "reasoning_tool_history",
-  "description": "DeepSeek Chat 思考模式扩展探针：首轮实际调用 lookup_label(label=\"heliotrope\") 并返回 reasoning_content；后续原样回传推理字段和工具调用，按调用 ID 附加模拟工具结果 FIXTURE_RH_651；检查最终正确文本且不再调用。仅适用于支持 thinking 与 reasoning_content 回传的渠道；不验证省略推理字段是否被拒绝，也不推断对应字段一定被后端用于生成。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create；https://api-docs.deepseek.com/guides/thinking_mode/#tool-calls。",
-  "dimension": "tools",
+  "description": "Kimi K3.1 Pro 的思考模式始终开启。首轮调用 lookup_label 后，逐字回放完整 assistant 消息（包括 reasoning_content、tool_calls），按同一调用 ID 返回模拟工具结果，检查最终文本。来源（2026-12-08）：https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart.md。",
+  "dimension": "kimi.contract",
   "enabled": true,
   "default": false,
   "severity": "normal",
@@ -40,10 +40,7 @@
                 }
               }
             }
-          ],
-          "thinking": {
-            "type": "enabled"
-          }
+          ]
         }
       },
       "assertions": [
@@ -319,16 +316,8 @@
                     "content": "Look up the fixture label heliotrope using lookup_label once. When a tool result is available, reply only with its exact value; do not guess it."
                   },
                   {
-                    "role": "assistant",
-                    "content": null,
-                    "reasoning_content": {
-                      "$response": "initial",
-                      "pointer": "/choices/0/message/reasoning_content"
-                    },
-                    "tool_calls": {
-                      "$response": "initial",
-                      "pointer": "/choices/0/message/tool_calls"
-                    }
+                    "$response": "initial",
+                    "pointer": "/choices/0/message"
                   },
                   {
                     "role": "tool",
@@ -359,15 +348,13 @@
                       }
                     }
                   }
-                ],
-                "thinking": {
-                  "type": "enabled"
-                }
+                ]
               }
             }
           }
         ]
-      }
+      },
+      "evidence_gate": "exchange"
     }
   }
 }

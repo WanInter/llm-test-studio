@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "id": "825ee415-7f1a-588d-a4a8-3ada26f994e2",
-  "key": "named_compat.json_object2",
+  "id": "1a0e599f-7c11-5ac3-8fa0-d2f64b94a91e",
+  "key": "kimi31.named_compat.json_object2",
   "name": "json_object2",
   "description": "OpenAI Chat JSON mode 的嵌套样本，仍使用 response_format.type=json_object，不是第二种 API 模式。检查 JSON 对象中的嵌套对象和有序数字数组，解析后精确等于 {\"record\":{\"active\":true,\"counts\":[2,7]}}。数字 2、7 是自定测试值；不声称 JSON mode 强制该形状。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create。",
-  "dimension": "structured-output",
+  "dimension": "kimi.contract",
   "enabled": true,
   "default": false,
   "severity": "normal",
@@ -40,6 +40,13 @@
           "pointer": "/choices/0/finish_reason"
         },
         {
+          "id": "visible_content_type",
+          "source": "response",
+          "pointer": "/choices/0/message/content",
+          "operator": "type",
+          "value": "string"
+        },
+        {
           "id": "json_answer",
           "source": "text",
           "operator": "equals",
@@ -54,7 +61,8 @@
           },
           "transform": "json"
         }
-      ]
+      ],
+      "evidence_gate": "exchange"
     }
   }
 }

@@ -1,0 +1,140 @@
+{
+  "schema_version": 3,
+  "id": "a81e6338-a80e-5c0f-9b21-4b6fe2556827",
+  "key": "named_compat.multi_system",
+  "name": "multi_system",
+  "description": "两条连续且不冲突的 system 消息由同一轮 user 任务触发，检查输出同时保留第一条的前缀和第二条的后缀。仅限接受 system 角色的模型；不覆盖冲突优先级。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create。",
+  "dimension": "messages",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "system",
+              "content": "Start the final response with LIME[."
+            },
+            {
+              "role": "system",
+              "content": "End the final response with ]MINT. Put the answer between the required prefix and suffix with no spaces."
+            },
+            {
+              "role": "user",
+              "content": "What is 17 + 25? Answer with the number and use the required format."
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "choices_array",
+          "source": "response",
+          "operator": "type",
+          "pointer": "/choices",
+          "value": "array"
+        },
+        {
+          "id": "one_choice",
+          "source": "response",
+          "operator": "length_equals",
+          "pointer": "/choices",
+          "value": 1
+        },
+        {
+          "id": "assistant_role",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/message/role",
+          "value": "assistant"
+        },
+        {
+          "id": "finish_text",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "stop"
+        },
+        {
+          "id": "text",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/message/content",
+          "value": "LIME[42]MINT",
+          "transform": "trim"
+        },
+        {
+          "id": "no_tools",
+          "any": [
+            {
+              "id": "no_tools_missing",
+              "source": "response",
+              "operator": "not_exists",
+              "pointer": "/choices/0/message/tool_calls"
+            },
+            {
+              "id": "no_tools_null",
+              "source": "response",
+              "operator": "type",
+              "pointer": "/choices/0/message/tool_calls",
+              "value": "null"
+            },
+            {
+              "id": "no_tools_empty_array",
+              "all": [
+                {
+                  "id": "no_tools_array",
+                  "source": "response",
+                  "operator": "type",
+                  "pointer": "/choices/0/message/tool_calls",
+                  "value": "array"
+                },
+                {
+                  "id": "no_tools_zero",
+                  "source": "response",
+                  "operator": "length_equals",
+                  "pointer": "/choices/0/message/tool_calls",
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "no_legacy_tool",
+          "any": [
+            {
+              "id": "no_legacy_tool_missing",
+              "source": "response",
+              "operator": "not_exists",
+              "pointer": "/choices/0/message/function_call"
+            },
+            {
+              "id": "no_legacy_tool_null",
+              "source": "response",
+              "operator": "type",
+              "pointer": "/choices/0/message/function_call",
+              "value": "null"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

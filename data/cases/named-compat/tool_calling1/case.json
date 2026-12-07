@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "id": "b4cfbf65-6b37-57ba-9a40-4dc0fd216cc2",
-  "key": "named_compat.tool_calling1",
+  "id": "767c2a2a-d40b-5a77-99f3-35281b5f1357",
+  "key": "kimi31.named_compat.tool_calling1",
   "name": "tool_calling1",
   "description": "省略 tool_choice 并声明一个函数，观察默认自动选择能否生成 record_label(label=\"cobalt\")；不执行工具。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create；https://developers.openai.com/api/docs/guides/function-calling。",
-  "dimension": "tools",
+  "dimension": "kimi.contract",
   "enabled": true,
   "default": false,
   "severity": "normal",
@@ -154,7 +154,8 @@
           },
           "transform": "json"
         }
-      ]
+      ],
+      "evidence_gate": "exchange"
     }
   }
 }

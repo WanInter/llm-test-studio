@@ -7,11 +7,12 @@ import "encoding/json"
 const MaxDocumentBytes = 4 << 20
 
 type Spec struct {
-	Operation  string           `json:"operation,omitempty"`
-	Inputs     map[string]Input `json:"inputs"`
-	Request    Request          `json:"request"`
-	Assertions []Assertion      `json:"assertions"`
-	Workflow   *Workflow        `json:"workflow,omitempty"`
+	EvidenceGate string           `json:"evidence_gate,omitempty"`
+	Operation    string           `json:"operation,omitempty"`
+	Inputs       map[string]Input `json:"inputs"`
+	Request      Request          `json:"request"`
+	Assertions   []Assertion      `json:"assertions"`
+	Workflow     *Workflow        `json:"workflow,omitempty"`
 }
 
 type Input struct {

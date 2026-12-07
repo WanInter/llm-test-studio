@@ -1,0 +1,113 @@
+{
+  "schema_version": 3,
+  "id": "0315fcfe-6017-536f-ac39-a1e002e95497",
+  "key": "named_compat.params_prompt_cache_key",
+  "name": "params_prompt_cache_key",
+  "description": "T1/T2 · 验证短请求接收字符串 prompt_cache_key、数值错类型被拒绝；不要求短提示入缓存，也不证明键被应用或带来命中率收益。适用于支持此字段的模型和路由。 来源（2026-12-07）：https://platform.openai.com/docs/api-reference/chat/create、https://platform.openai.com/docs/guides/prompt-caching",
+  "dimension": "cache",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly OK, without any other text."
+            }
+          ],
+          "max_completion_tokens": 32,
+          "prompt_cache_key": "named-compat-shape"
+        }
+      },
+      "assertions": [
+        {
+          "id": "no_protocol_issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "step_0_http",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step_0_one_choice",
+          "source": "requests",
+          "pointer": "/0/response/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "step_0_success_finish",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "step_0_text_present",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "step_1_http",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "in",
+          "value": [
+            400,
+            422
+          ]
+        },
+        {
+          "id": "step_1_param_error",
+          "any": [
+            {
+              "id": "step_1_error_param",
+              "source": "requests",
+              "pointer": "/1/response/error/param",
+              "operator": "equals",
+              "value": "prompt_cache_key"
+            },
+            {
+              "id": "step_1_error_message",
+              "source": "requests",
+              "pointer": "/1/response/error/message",
+              "operator": "contains",
+              "value": "prompt_cache_key"
+            }
+          ]
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "invalid_key",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Reply with exactly OK, without any other text."
+                  }
+                ],
+                "max_completion_tokens": 32,
+                "prompt_cache_key": 12
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,201 @@
+{
+  "schema_version": 3,
+  "id": "161777ce-2527-5710-ba1e-7558a770c16d",
+  "key": "named_compat.tool_choice_required4",
+  "name": "tool_choice_required4",
+  "description": "显式 tool_choice=required。流式必调用场景，验证 SSE 正常结束并聚合出一个 set_fixture_flag，实参为整数 3 和布尔值 true。 不执行工具。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create；https://developers.openai.com/api/docs/guides/function-calling。",
+  "dimension": "tools",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Enable fixture slot 3 with one tool call."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "set_fixture_flag",
+                "description": "Set a Boolean fixture flag at the given integer slot.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "slot": {
+                      "type": "integer"
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "slot",
+                    "enabled"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          ],
+          "tool_choice": "required",
+          "stream": true
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "stream_completed",
+          "source": "stream.completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "single_finish",
+          "source": "metrics",
+          "operator": "equals",
+          "pointer": "/stream_finish_count",
+          "value": 1
+        },
+        {
+          "id": "no_data_after_done",
+          "source": "metrics",
+          "operator": "equals",
+          "pointer": "/stream_data_after_done",
+          "value": 0
+        },
+        {
+          "id": "no_content_after_finish",
+          "source": "metrics",
+          "operator": "equals",
+          "pointer": "/stream_content_after_finish",
+          "value": 0
+        },
+        {
+          "id": "valid_deltas",
+          "source": "metrics",
+          "operator": "equals",
+          "pointer": "/stream_invalid_delta_count",
+          "value": 0
+        },
+        {
+          "id": "choices_array",
+          "source": "response",
+          "operator": "type",
+          "pointer": "/choices",
+          "value": "array"
+        },
+        {
+          "id": "one_choice",
+          "source": "response",
+          "operator": "length_equals",
+          "pointer": "/choices",
+          "value": 1
+        },
+        {
+          "id": "assistant_role",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/message/role",
+          "value": "assistant"
+        },
+        {
+          "id": "finish_tools",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "tool_calls"
+        },
+        {
+          "id": "calls_are_array",
+          "source": "response",
+          "operator": "type",
+          "pointer": "/choices/0/message/tool_calls",
+          "value": "array"
+        },
+        {
+          "id": "one_call",
+          "source": "response",
+          "operator": "length_equals",
+          "pointer": "/choices/0/message/tool_calls",
+          "value": 1
+        },
+        {
+          "id": "no_legacy_tool",
+          "any": [
+            {
+              "id": "no_legacy_tool_missing",
+              "source": "response",
+              "operator": "not_exists",
+              "pointer": "/choices/0/message/function_call"
+            },
+            {
+              "id": "no_legacy_tool_null",
+              "source": "response",
+              "operator": "type",
+              "pointer": "/choices/0/message/function_call",
+              "value": "null"
+            }
+          ]
+        },
+        {
+          "id": "call_type",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/message/tool_calls/0/type",
+          "value": "function"
+        },
+        {
+          "id": "call_id_type",
+          "source": "response",
+          "operator": "type",
+          "pointer": "/choices/0/message/tool_calls/0/id",
+          "value": "string"
+        },
+        {
+          "id": "call_id",
+          "source": "response",
+          "operator": "non_empty",
+          "pointer": "/choices/0/message/tool_calls/0/id",
+          "transform": "trim"
+        },
+        {
+          "id": "call_name",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/message/tool_calls/0/function/name",
+          "value": "set_fixture_flag"
+        },
+        {
+          "id": "call_arguments",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/message/tool_calls/0/function/arguments",
+          "value": {
+            "slot": 3,
+            "enabled": true
+          },
+          "transform": "json"
+        }
+      ]
+    }
+  }
+}

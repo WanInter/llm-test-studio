@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "id": "1f0344b8-039b-5c8e-b9ab-e2cf08b4b6a2",
-  "key": "named_compat.normal2",
+  "id": "a153b5ad-0ede-579d-9ca1-b65affe90bfb",
+  "key": "kimi31.named_compat.normal2",
   "name": "normal2",
   "description": "单条 user 消息使用 text 内容块数组，不使用多模态；检查模型倒序输出三项，而非仅接受请求。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create。",
-  "dimension": "messages",
+  "dimension": "channel.compatibility",
   "enabled": true,
   "default": false,
   "severity": "normal",
@@ -135,7 +135,8 @@
             }
           ]
         }
-      ]
+      ],
+      "evidence_gate": "exchange"
     }
   }
 }

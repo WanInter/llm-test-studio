@@ -1,16 +1,17 @@
 {
   "schema_version": 3,
-  "id": "91ea843d-200f-5e0c-9540-54c7ae4f092b",
-  "key": "named_compat.audio_cont_base64",
+  "id": "38b8013d-7645-4701-8d65-ab7c74bef0d2",
+  "key": "kimi31.named_compat.audio_cont_base64",
   "name": "audio_cont_base64",
-  "description": "OpenAI Chat 标准音频输入：input_audio.data 为裸 Base64，format 为 mp3。默认是 whisper.cpp 的 jfk.wav 公开样本转码的单声道 MP3，保留完整约 11 秒的肯尼迪就职演讲片段（美国公有领域，JFK Library JFKWHA-001：https://www.jfklibrary.org/asset-viewer/archives/jfkwha-001）；与 audio_cont_url 的转写预期相同。使用支持 Chat 音频输入和文本输出的模型；HTTP 200、正常结束并完整转写才通过，允许标点、大小写及空白差异。不测音频输出。来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create。",
-  "dimension": "multimodal",
+  "description": "渠道必测：以 input_audio.data 原样发送无 data: 前缀的 Base64，保留 format=mp3。内置素材为音频 URL 原件的 MP3 转码版。HTTP 200、正常结束且正确转写全文才通过；允许标点、大小写及空白差异。",
+  "dimension": "channel.media",
   "enabled": true,
   "default": false,
   "severity": "normal",
   "execution_mode": "automatic",
   "definitions": {
     "openai-chat": {
+      "evidence_gate": "exchange",
       "inputs": {
         "audio_base64": {
           "type": "string",
@@ -48,6 +49,22 @@
       },
       "assertions": [
         {
+          "id": "request_audio_format",
+          "source": "request",
+          "pointer": "/messages/0/content/0/input_audio/format",
+          "operator": "equals",
+          "value": "mp3",
+          "failure_status": "indeterminate"
+        },
+        {
+          "id": "request_media_shape",
+          "source": "request",
+          "pointer": "/messages/0/content/0/input_audio/data",
+          "operator": "regex",
+          "value": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{4}|[A-Za-z0-9+/]{2}[AEIMQUYcgkosw048]=|[A-Za-z0-9+/][AQgw]==)$",
+          "failure_status": "indeterminate"
+        },
+        {
           "id": "http_status",
           "source": "http.status",
           "operator": "equals",
@@ -59,6 +76,13 @@
           "operator": "equals",
           "value": "stop",
           "pointer": "/choices/0/finish_reason"
+        },
+        {
+          "id": "content_type",
+          "source": "response",
+          "pointer": "/choices/0/message/content",
+          "operator": "type",
+          "value": "string"
         },
         {
           "id": "answer",

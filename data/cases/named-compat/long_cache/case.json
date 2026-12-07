@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "id": "330b8c40-38e9-52b1-b228-749c6628b676",
-  "key": "named_compat.long_cache",
+  "id": "f324e2d1-f08d-51ab-8acc-3046b9c5bf25",
+  "key": "kimi31.named_compat.long_cache",
   "name": "long_cache",
   "description": "T3 · 选择支持较长输入和自动前缀缓存的路由。即时重放同一份随机隔离的长提示；首轮输入至少 8192 token 且冷读为 0，第二轮至少 8192 个已缓存 token 且不超过总输入。只验证较长共享前缀上的实际命中，不区分变化后缀，不测试缓存寿命或扩展保留策略，也不从时延推断命中。 来源（2026-12-07）：https://platform.openai.com/docs/api-reference/chat/create、https://platform.openai.com/docs/guides/prompt-caching",
-  "dimension": "cache",
+  "dimension": "channel.cache",
   "enabled": true,
   "default": false,
   "severity": "normal",
@@ -165,7 +165,8 @@
             "reuse_request_from": "initial"
           }
         ]
-      }
+      },
+      "evidence_gate": "exchange"
     }
   }
 }

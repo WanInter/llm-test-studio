@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "id": "a30f34de-2bea-5ca5-8b35-9e011f72c468",
-  "key": "named_compat.tool_choice_none1",
+  "id": "1a35f945-c612-5689-b105-4a3b5437a8fd",
+  "key": "kimi31.named_compat.tool_choice_none1",
   "name": "tool_choice_none1",
   "description": "显式 tool_choice=none。声明单工具，但任务本身要求纯文本，检查回复 TEXT_ONLY_41。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create。",
-  "dimension": "tools",
+  "dimension": "kimi.contract",
   "enabled": true,
   "default": false,
   "severity": "normal",
@@ -148,7 +148,8 @@
             }
           ]
         }
-      ]
+      ],
+      "evidence_gate": "exchange"
     }
   }
 }

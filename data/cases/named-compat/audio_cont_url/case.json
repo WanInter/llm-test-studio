@@ -1,22 +1,23 @@
 {
   "schema_version": 3,
-  "id": "4e257383-0f1b-5c03-8b11-ff3b3eb2402f",
-  "key": "named_compat.audio_cont_url",
+  "id": "7960e85b-2242-4ae5-b7c6-0bc56c81438c",
+  "key": "kimi31.named_compat.audio_cont_url",
   "name": "audio_cont_url",
-  "description": "Qwen Omni 兼容扩展：input_audio.data 接受远程 WAV URL，不是 OpenAI 标准的裸 Base64。默认使用固定提交的 whisper.cpp jfk.wav，约 11 秒的肯尼迪就职演讲片段（美国公有领域，JFK Library JFKWHA-001：https://www.jfklibrary.org/asset-viewer/archives/jfkwha-001）。使用 qwen3.8-omni-flash 或明确支持该形状且可流式输出文本的渠道；HTTP 200、SSE 完整结束且完整转写才通过，允许标点、大小写及空白差异。来源（2026-12-07）：https://www.alibabacloud.com/help/en/model-studio/qwen-omni。",
-  "dimension": "multimodal",
+  "description": "渠道必测：以 input_audio.data 原样发送公开 HTTPS WAV 直链，保留 format=wav。HTTP 200、SSE 正常完整结束且正确转写固定音频全文才通过；允许标点、大小写及空白差异。",
+  "dimension": "channel.media",
   "enabled": true,
   "default": false,
   "severity": "normal",
   "execution_mode": "automatic",
   "definitions": {
     "openai-chat": {
+      "evidence_gate": "exchange",
       "inputs": {
         "audio_url": {
           "type": "string",
           "required": true,
-          "description": "可覆盖为供应商可直接获取的同一段 WAV 的 HTTPS 直链。",
-          "default": "https://raw.githubusercontent.com/ggml-org/whisper.cpp/b0a11594aec50892a02cd8d129eee2dfe93a8bb8/samples/jfk.wav"
+          "description": "默认以中性文件名提供固定 WAV 原件；仅覆盖为渠道可直接获取的同字节公开 HTTPS 直链。",
+          "default": "https://archive.softwareheritage.org/browse/content/sha1_git:3184d372cd2f8b804d3a540c70ec50d927b335d2/raw/?filename=sample.wav"
         }
       },
       "request": {
@@ -49,6 +50,21 @@
       },
       "assertions": [
         {
+          "id": "request_audio_format",
+          "source": "request",
+          "pointer": "/messages/0/content/0/input_audio/format",
+          "operator": "equals",
+          "value": "wav",
+          "failure_status": "indeterminate"
+        },
+        {
+          "id": "request_media_shape",
+          "source": "request",
+          "pointer": "/messages/0/content/0/input_audio/data",
+          "operator": "public_https_url",
+          "failure_status": "indeterminate"
+        },
+        {
           "id": "http_status",
           "source": "http.status",
           "operator": "equals",
@@ -66,6 +82,13 @@
           "source": "stream.completed",
           "operator": "equals",
           "value": true
+        },
+        {
+          "id": "content_type",
+          "source": "response",
+          "pointer": "/choices/0/message/content",
+          "operator": "type",
+          "value": "string"
         },
         {
           "id": "answer",

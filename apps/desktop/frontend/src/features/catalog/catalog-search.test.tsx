@@ -88,6 +88,19 @@ describe("Catalog table search", () => {
     expect(screen.getByRole("complementary", { name: "用例详情" })).toHaveTextContent("暂无用例说明")
   })
 
+  it("shows explicitly configured evidence gates by protocol without adding a row for old cases", async () => {
+    const user = userEvent.setup()
+    const catalog = structuredClone(FIXTURE_CATALOG)
+    catalog.test_cases[0].definitions["openai-chat"]!.evidence_gate = "exchange"
+    catalog.test_cases[0].definitions["openai-responses"] = { ...catalog.case_types[1].default_spec, evidence_gate: "observation" }
+    render(<CasesWorkspace {...props} catalog={catalog} />)
+    const inspector = screen.getByRole("complementary", { name: "用例详情" })
+    expect(within(inspector).getByText("证据门槛")).toBeVisible()
+    expect(inspector).toHaveTextContent("OpenAI Chat: 要求请求响应证据 · OpenAI Responses: 仅观测")
+    await user.click(screen.getByRole("button", { name: `查看用例 ${catalog.test_cases[1].name}` }))
+    expect(within(inspector).queryByText("证据门槛")).not.toBeInTheDocument()
+  })
+
   it("finds case keys, translated types, protocols, and suite references without searching request payloads", async () => {
     const user = userEvent.setup()
     render(<CasesWorkspace {...props} />)

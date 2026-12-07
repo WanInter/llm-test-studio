@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "id": "8f1733a4-1f17-55d6-975d-115b1584448e",
-  "key": "named_compat.system_only",
+  "id": "1388e639-9451-5f39-9f53-3c5e9ce7dcb5",
+  "key": "kimi31.named_compat.system_only",
   "name": "system_only",
   "description": "兼容性探针：仅有一条 system 消息、无 user 消息，检查是否返回 SYSTEM_ONLY_971。要求渠道接受仅系统消息并进行生成，不当作跨模型保证。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create。",
-  "dimension": "messages",
+  "dimension": "channel.compatibility",
   "enabled": true,
   "default": false,
   "severity": "normal",
@@ -126,7 +126,8 @@
             }
           ]
         }
-      ]
+      ],
+      "evidence_gate": "exchange"
     }
   }
 }

@@ -9,6 +9,41 @@ export function DimensionStatistics({ statistics }: { statistics?: ReportDimensi
   if (!statistics?.length) return null
   const names = t("dimensions.names", { returnObjects: true }) as Record<string, string>
   const dimensionName = (dimension: string) => Object.hasOwn(names, dimension) ? names[dimension] : dimension
+  const required = statistics.filter(item => item.dimension === "channel.media" || item.dimension === "channel.ocr")
+  const observation = statistics.find(item => item.dimension === "observation")
+  const ordinary = statistics.filter(item => !required.includes(item) && item !== observation)
+  return <figure aria-label={t("dimensions.title")} className="min-w-0">
+    <figcaption className="flex flex-wrap items-center justify-between gap-2">
+      <h3 className="text-xs font-semibold">{t("dimensions.title")}</h3>
+      {ordinary.length > 0 && <span className="text-[10px] text-muted-foreground">{t("dimensions.scale")}</span>}
+    </figcaption>
+    {required.map(item => <section key={item.dimension} aria-label={dimensionName(item.dimension)} className="mt-2 min-w-0">
+      <h4 className="text-xs font-medium">{dimensionName(item.dimension)}</h4>
+      <dl className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] tabular-nums">
+        <div><dt className="text-muted-foreground">{t("dimensions.requiredPassed")}</dt><dd>{item.passed_case_count}/{item.case_count}</dd></div>
+        <div><dt className="text-muted-foreground">{t("dimensions.verifiedPassRate")}</dt><dd>{dimensionRateLabel(item) ?? t("dimensions.noData")}</dd></div>
+        <div><dt className="text-muted-foreground">{t("dimensions.failed")}</dt><dd>{item.failed_case_count}</dd></div>
+        <div><dt className="text-muted-foreground">{t("dimensions.unverified")}</dt><dd>{item.indeterminate_case_count + item.not_run_case_count + item.observed_case_count}</dd></div>
+      </dl>
+    </section>)}
+    {observation && <section aria-label={dimensionName(observation.dimension)} className="mt-2 min-w-0">
+      <h4 className="text-xs font-medium">{dimensionName(observation.dimension)}</h4>
+      <dl className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] tabular-nums">
+        <div><dt className="text-muted-foreground">{t("dimensions.observed")}</dt><dd>{observation.observed_case_count}/{observation.case_count}</dd></div>
+        <div><dt className="text-muted-foreground">{t("dimensions.unverified")}</dt><dd>{observation.indeterminate_case_count + observation.not_run_case_count}</dd></div>
+      </dl>
+    </section>}
+    {ordinary.length > 0 && <DimensionRadar statistics={ordinary} dimensionName={dimensionName} />}
+  </figure>
+}
+
+function dimensionRateLabel(item: ReportDimensionStatistic) {
+  return item.pass_rate_percent === null ? null
+    : `${item.pass_rate_percent.toLocaleString(desktopLocale(), { maximumFractionDigits: 2 })}%`
+}
+
+function DimensionRadar({ statistics, dimensionName }: { statistics: ReportDimensionStatistic[]; dimensionName: (dimension: string) => string }) {
+  const { t } = useTranslation("reports")
   const radius = Math.max(102, statistics.length * 6)
   const center = { x: radius + 140, y: radius + 52 }
   const point = (index: number, distance: number) => {
@@ -21,14 +56,8 @@ export function DimensionStatistics({ statistics }: { statistics?: ReportDimensi
   }).join(" ")
   const values = statistics.map((item, index) => item.pass_rate_percent === null ? null : point(index, radius * item.pass_rate_percent / 100))
   const complete = statistics.length >= 3 && values.every(value => value !== null)
-  const rateLabel = (item: ReportDimensionStatistic) => item.pass_rate_percent === null
-    ? t("dimensions.noData") : `${item.pass_rate_percent.toLocaleString(desktopLocale(), { maximumFractionDigits: 2 })}%`
-  return <figure aria-label={t("dimensions.title")} className="min-w-0">
-    <figcaption className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="text-xs font-semibold">{t("dimensions.title")}</h3>
-      <span className="text-[10px] text-muted-foreground">{t("dimensions.scale")}</span>
-    </figcaption>
-    <TooltipProvider delayDuration={150}>
+  const rateLabel = (item: ReportDimensionStatistic) => dimensionRateLabel(item) ?? t("dimensions.noData")
+  return <TooltipProvider delayDuration={150}>
       <svg role="group" aria-label={t("dimensions.radar")} viewBox={`0 0 ${center.x * 2} ${radius * 2 + 116}`}
         className="mx-auto block max-h-[360px] w-full">
         <desc>{t("dimensions.scope")}</desc>
@@ -72,7 +101,6 @@ export function DimensionStatistics({ statistics }: { statistics?: ReportDimensi
         })}
       </svg>
     </TooltipProvider>
-  </figure>
 }
 
 function dimensionLabelLines(value: string): string[] {

@@ -1,16 +1,17 @@
 {
   "schema_version": 3,
-  "id": "5c9848ca-0b4f-5f73-b350-79de4d5b6387",
-  "key": "named_compat.params_stop_array",
+  "id": "6516ac2d-3c76-408e-b9bc-65090d9d4f1b",
+  "key": "kimi31.named_compat.params_stop_array",
   "name": "params_stop_array",
-  "description": "T1/T2 · 在支持 stop 的模型上用无 stop 的复制请求作对照；对照须给出完整文字，设置四元素数组（匹配第四项）后须精确截断、排除标记和尾文并以 stop 结束；另验证五元素越界。若模型不精确复制原文，对照不成立；不覆盖字符串字节边界或流式分块。 来源（2026-12-07）：https://platform.openai.com/docs/api-reference/chat/create",
-  "dimension": "parameters",
+  "description": "T1/T2 · Kimi K3.1 Pro Chat：与无 stop 复制对照比较，5 个短串中匹配第 5 个时须以 stop 精确截断且不泄漏停止串；6 个短串须被拒。另用单元素数组分别验证 32 字节接纳／33 字节拒绝；两串均含多字节 UTF-8，长度不是字符数。来源（2026-12-08）：https://platform.kimi.ai/docs/api/chat.md",
+  "dimension": "kimi.contract",
   "enabled": true,
   "default": false,
   "severity": "normal",
   "execution_mode": "automatic",
   "definitions": {
     "openai-chat": {
+      "evidence_gate": "exchange",
       "inputs": {},
       "request": {
         "body": {
@@ -38,6 +39,31 @@
           "value": 200
         },
         {
+          "id": "step_0_no_error",
+          "any": [
+            {
+              "id": "step_0_error_absent",
+              "source": "requests",
+              "pointer": "/0/response/error",
+              "operator": "not_exists"
+            },
+            {
+              "id": "step_0_error_null",
+              "source": "requests",
+              "pointer": "/0/response/error",
+              "operator": "type",
+              "value": "null"
+            }
+          ]
+        },
+        {
+          "id": "step_0_choices_array",
+          "source": "requests",
+          "pointer": "/0/response/choices",
+          "operator": "type",
+          "value": "array"
+        },
+        {
           "id": "step_0_one_choice",
           "source": "requests",
           "pointer": "/0/response/choices",
@@ -45,17 +71,28 @@
           "value": 1
         },
         {
-          "id": "step_0_success_finish",
+          "id": "step_0_assistant_role",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "step_0_finish",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/finish_reason",
+          "operator": "in",
+          "value": [
+            "stop",
+            "length"
+          ]
+        },
+        {
+          "id": "step_0_baseline_finish",
           "source": "requests",
           "pointer": "/0/response/choices/0/finish_reason",
           "operator": "equals",
           "value": "stop"
-        },
-        {
-          "id": "step_0_text_present",
-          "source": "requests",
-          "pointer": "/0/response/choices/0/message/content",
-          "operator": "non_empty"
         },
         {
           "id": "step_0_baseline_text",
@@ -72,6 +109,31 @@
           "value": 200
         },
         {
+          "id": "step_1_no_error",
+          "any": [
+            {
+              "id": "step_1_error_absent",
+              "source": "requests",
+              "pointer": "/1/response/error",
+              "operator": "not_exists"
+            },
+            {
+              "id": "step_1_error_null",
+              "source": "requests",
+              "pointer": "/1/response/error",
+              "operator": "type",
+              "value": "null"
+            }
+          ]
+        },
+        {
+          "id": "step_1_choices_array",
+          "source": "requests",
+          "pointer": "/1/response/choices",
+          "operator": "type",
+          "value": "array"
+        },
+        {
           "id": "step_1_one_choice",
           "source": "requests",
           "pointer": "/1/response/choices",
@@ -79,17 +141,28 @@
           "value": 1
         },
         {
-          "id": "step_1_success_finish",
+          "id": "step_1_assistant_role",
+          "source": "requests",
+          "pointer": "/1/response/choices/0/message/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "step_1_finish",
+          "source": "requests",
+          "pointer": "/1/response/choices/0/finish_reason",
+          "operator": "in",
+          "value": [
+            "stop",
+            "length"
+          ]
+        },
+        {
+          "id": "step_1_truncated_finish",
           "source": "requests",
           "pointer": "/1/response/choices/0/finish_reason",
           "operator": "equals",
           "value": "stop"
-        },
-        {
-          "id": "step_1_text_present",
-          "source": "requests",
-          "pointer": "/1/response/choices/0/message/content",
-          "operator": "non_empty"
         },
         {
           "id": "step_1_truncated_text",
@@ -109,6 +182,13 @@
           ]
         },
         {
+          "id": "step_2_error_object",
+          "source": "requests",
+          "pointer": "/2/response/error",
+          "operator": "type",
+          "value": "object"
+        },
+        {
           "id": "step_2_param_error",
           "any": [
             {
@@ -119,11 +199,155 @@
               "value": "stop"
             },
             {
-              "id": "step_2_error_message",
+              "id": "step_2_param_from_message",
+              "all": [
+                {
+                  "id": "step_2_no_named_param",
+                  "any": [
+                    {
+                      "id": "step_2_error_param_absent",
+                      "source": "requests",
+                      "pointer": "/2/response/error/param",
+                      "operator": "not_exists"
+                    },
+                    {
+                      "id": "step_2_error_param_unknown",
+                      "source": "requests",
+                      "pointer": "/2/response/error/param",
+                      "operator": "in",
+                      "value": [
+                        null,
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "step_2_error_message",
+                  "source": "requests",
+                  "pointer": "/2/response/error/message",
+                  "operator": "regex",
+                  "value": "(?i)(?:^(?:field\\s+)?[\"'`]?stop[\"'`]?(?:\\s|:|\\[)|^json: cannot unmarshal [^\\n]+ into Go struct field (?:[A-Za-z0-9_]+\\.)*stop of type )"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "step_3_http",
+          "source": "requests",
+          "pointer": "/3/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step_3_no_error",
+          "any": [
+            {
+              "id": "step_3_error_absent",
               "source": "requests",
-              "pointer": "/2/response/error/message",
-              "operator": "contains",
+              "pointer": "/3/response/error",
+              "operator": "not_exists"
+            },
+            {
+              "id": "step_3_error_null",
+              "source": "requests",
+              "pointer": "/3/response/error",
+              "operator": "type",
+              "value": "null"
+            }
+          ]
+        },
+        {
+          "id": "step_3_choices_array",
+          "source": "requests",
+          "pointer": "/3/response/choices",
+          "operator": "type",
+          "value": "array"
+        },
+        {
+          "id": "step_3_one_choice",
+          "source": "requests",
+          "pointer": "/3/response/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "step_3_assistant_role",
+          "source": "requests",
+          "pointer": "/3/response/choices/0/message/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "step_3_finish",
+          "source": "requests",
+          "pointer": "/3/response/choices/0/finish_reason",
+          "operator": "in",
+          "value": [
+            "stop",
+            "length"
+          ]
+        },
+        {
+          "id": "step_4_http",
+          "source": "requests",
+          "pointer": "/4/http_status",
+          "operator": "in",
+          "value": [
+            400,
+            422
+          ]
+        },
+        {
+          "id": "step_4_error_object",
+          "source": "requests",
+          "pointer": "/4/response/error",
+          "operator": "type",
+          "value": "object"
+        },
+        {
+          "id": "step_4_param_error",
+          "any": [
+            {
+              "id": "step_4_error_param",
+              "source": "requests",
+              "pointer": "/4/response/error/param",
+              "operator": "equals",
               "value": "stop"
+            },
+            {
+              "id": "step_4_param_from_message",
+              "all": [
+                {
+                  "id": "step_4_no_named_param",
+                  "any": [
+                    {
+                      "id": "step_4_error_param_absent",
+                      "source": "requests",
+                      "pointer": "/4/response/error/param",
+                      "operator": "not_exists"
+                    },
+                    {
+                      "id": "step_4_error_param_unknown",
+                      "source": "requests",
+                      "pointer": "/4/response/error/param",
+                      "operator": "in",
+                      "value": [
+                        null,
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "step_4_error_message",
+                  "source": "requests",
+                  "pointer": "/4/response/error/message",
+                  "operator": "regex",
+                  "value": "(?i)(?:^(?:field\\s+)?[\"'`]?stop[\"'`]?(?:\\s|:|\\[)|^json: cannot unmarshal [^\\n]+ into Go struct field (?:[A-Za-z0-9_]+\\.)*stop of type )"
+                }
+              ]
             }
           ]
         }
@@ -132,7 +356,7 @@
         "mode": "sequence",
         "steps": [
           {
-            "id": "with_stop",
+            "id": "five_items",
             "request": {
               "body": {
                 "messages": [
@@ -146,13 +370,14 @@
                   "|NEVER1|",
                   "|NEVER2|",
                   "|NEVER3|",
+                  "|NEVER4|",
                   "|ENDMARK|"
                 ]
               }
             }
           },
           {
-            "id": "invalid_stop",
+            "id": "six_items",
             "request": {
               "body": {
                 "messages": [
@@ -167,7 +392,42 @@
                   "a2",
                   "a3",
                   "a4",
-                  "a5"
+                  "a5",
+                  "a6"
+                ]
+              }
+            }
+          },
+          {
+            "id": "utf8_32_bytes",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Copy only the text inside these quotation marks, exactly, with no quotes, markdown or newlines: \"alpha|ENDMARK|omega\""
+                  }
+                ],
+                "max_completion_tokens": 64,
+                "stop": [
+                  "界界界界界界界界界界aa"
+                ]
+              }
+            }
+          },
+          {
+            "id": "utf8_33_bytes",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Copy only the text inside these quotation marks, exactly, with no quotes, markdown or newlines: \"alpha|ENDMARK|omega\""
+                  }
+                ],
+                "max_completion_tokens": 64,
+                "stop": [
+                  "界界界界界界界界界界aaa"
                 ]
               }
             }

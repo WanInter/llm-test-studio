@@ -7,6 +7,8 @@ export type CatalogProtocol = ProtocolID
 export type CatalogLoadMode = "single" | "fixed_concurrency" | "open_loop"
 export type CatalogCaseSeverity = "normal" | "critical"
 export type CatalogCaseExecutionMode = "automatic" | "manual"
+export type CatalogEvidenceGate = "exchange" | "observation"
+export type CatalogCaseSpec = Record<string, unknown> & { evidence_gate?: CatalogEvidenceGate }
 
 export interface CatalogCaseTypeDescriptor {
   type: string
@@ -16,7 +18,7 @@ export interface CatalogCaseTypeDescriptor {
   scheduling_owner: "case" | "plan"
   supported_protocols: CatalogProtocol[]
   creatable: boolean
-  default_spec: Record<string, unknown>
+  default_spec: CatalogCaseSpec
 }
 
 export interface CatalogCaseReference {
@@ -51,7 +53,7 @@ export interface CatalogChannelModel {
   protocols: CatalogProtocol[]
 }
 
-export type CaseDefinitions = Partial<Record<CatalogProtocol, Record<string, unknown>>>
+export type CaseDefinitions = Partial<Record<CatalogProtocol, CatalogCaseSpec>>
 
 export interface CatalogTestCase {
   id: string
@@ -388,9 +390,17 @@ function parseTestCase(value: unknown): CatalogTestCase {
 
 export function isCaseDefinitions(value: unknown): value is CaseDefinitions {
   if (!isRecord(value) || Object.keys(value).length === 0) return false
-  return Object.entries(value).every(([protocol, spec]) => isProtocol(protocol) &&
-    isRecord(spec) && isRecord(spec.inputs) && isRecord(spec.request) && "body" in spec.request &&
-    Array.isArray(spec.assertions) && Object.keys(spec).every(key => ["inputs", "request", "assertions", "operation", "workflow"].includes(key)))
+  return Object.entries(value).every(([protocol, spec]) => isProtocol(protocol) && isCaseSpec(spec))
+}
+
+export function isEvidenceGate(value: unknown): value is CatalogEvidenceGate {
+  return value === "exchange" || value === "observation"
+}
+
+function isCaseSpec(spec: unknown): spec is CatalogCaseSpec {
+  return isRecord(spec) && isRecord(spec.inputs) && isRecord(spec.request) && "body" in spec.request &&
+    Array.isArray(spec.assertions) && (!("evidence_gate" in spec) || isEvidenceGate(spec.evidence_gate)) &&
+    Object.keys(spec).every(key => ["inputs", "request", "assertions", "operation", "workflow", "evidence_gate"].includes(key))
 }
 
 function parseCaseTypeDescriptor(value: unknown): CatalogCaseTypeDescriptor {
@@ -400,7 +410,7 @@ function parseCaseTypeDescriptor(value: unknown): CatalogCaseTypeDescriptor {
     (value.scheduling_owner !== "case" && value.scheduling_owner !== "plan") ||
     !Array.isArray(value.supported_protocols) || value.supported_protocols.length === 0 ||
     !value.supported_protocols.every(isProtocol) || new Set(value.supported_protocols).size !== value.supported_protocols.length ||
-    typeof value.creatable !== "boolean" || !isRecord(value.default_spec) || Object.keys(value.default_spec).length === 0
+    typeof value.creatable !== "boolean" || !isCaseSpec(value.default_spec)
   ) {
     throw new DesktopDataError(tx("desktop:catalog_invalid_desktop_catalog_case_type_data"))
   }

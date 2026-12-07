@@ -1,16 +1,17 @@
 {
   "schema_version": 3,
-  "id": "6b2b1d7b-7434-5245-a2f5-a7ef91bad139",
-  "key": "named_compat.params_temperature",
+  "id": "46b0269b-4225-4237-ad81-214cccaff2af",
+  "key": "kimi31.named_compat.params_temperature",
   "name": "params_temperature",
-  "description": "T1/T2 · 选支持修改 temperature 的模型；仅改变 temperature，不同时设置 top_p。检查 [0,2] 边界和内部值的接收，两端外侧的参数拒绝；不证明随机性变化或默认值。 来源（2026-12-07）：https://platform.openai.com/docs/api-reference/chat/create",
-  "dimension": "parameters",
+  "description": "T1/T2 · Kimi K3.1 Pro Chat 固定值：省略及显式 1.0 须接纳，0.6 须以字段级参数错误拒绝。各请求仅改变 temperature；不证明采样实际生效。来源（2026-12-08）：https://platform.kimi.ai/docs/api/models-overview.md",
+  "dimension": "kimi.contract",
   "enabled": true,
   "default": false,
   "severity": "normal",
   "execution_mode": "automatic",
   "definitions": {
     "openai-chat": {
+      "evidence_gate": "exchange",
       "inputs": {},
       "request": {
         "body": {
@@ -20,8 +21,7 @@
               "content": "Reply with exactly OK, without any other text."
             }
           ],
-          "max_completion_tokens": 32,
-          "temperature": 0
+          "max_completion_tokens": 32
         }
       },
       "assertions": [
@@ -39,6 +39,31 @@
           "value": 200
         },
         {
+          "id": "step_0_no_error",
+          "any": [
+            {
+              "id": "step_0_error_absent",
+              "source": "requests",
+              "pointer": "/0/response/error",
+              "operator": "not_exists"
+            },
+            {
+              "id": "step_0_error_null",
+              "source": "requests",
+              "pointer": "/0/response/error",
+              "operator": "type",
+              "value": "null"
+            }
+          ]
+        },
+        {
+          "id": "step_0_choices_array",
+          "source": "requests",
+          "pointer": "/0/response/choices",
+          "operator": "type",
+          "value": "array"
+        },
+        {
           "id": "step_0_one_choice",
           "source": "requests",
           "pointer": "/0/response/choices",
@@ -46,17 +71,21 @@
           "value": 1
         },
         {
-          "id": "step_0_success_finish",
+          "id": "step_0_assistant_role",
           "source": "requests",
-          "pointer": "/0/response/choices/0/finish_reason",
+          "pointer": "/0/response/choices/0/message/role",
           "operator": "equals",
-          "value": "stop"
+          "value": "assistant"
         },
         {
-          "id": "step_0_text_present",
+          "id": "step_0_finish",
           "source": "requests",
-          "pointer": "/0/response/choices/0/message/content",
-          "operator": "non_empty"
+          "pointer": "/0/response/choices/0/finish_reason",
+          "operator": "in",
+          "value": [
+            "stop",
+            "length"
+          ]
         },
         {
           "id": "step_1_http",
@@ -66,6 +95,31 @@
           "value": 200
         },
         {
+          "id": "step_1_no_error",
+          "any": [
+            {
+              "id": "step_1_error_absent",
+              "source": "requests",
+              "pointer": "/1/response/error",
+              "operator": "not_exists"
+            },
+            {
+              "id": "step_1_error_null",
+              "source": "requests",
+              "pointer": "/1/response/error",
+              "operator": "type",
+              "value": "null"
+            }
+          ]
+        },
+        {
+          "id": "step_1_choices_array",
+          "source": "requests",
+          "pointer": "/1/response/choices",
+          "operator": "type",
+          "value": "array"
+        },
+        {
           "id": "step_1_one_choice",
           "source": "requests",
           "pointer": "/1/response/choices",
@@ -73,49 +127,26 @@
           "value": 1
         },
         {
-          "id": "step_1_success_finish",
+          "id": "step_1_assistant_role",
           "source": "requests",
-          "pointer": "/1/response/choices/0/finish_reason",
+          "pointer": "/1/response/choices/0/message/role",
           "operator": "equals",
-          "value": "stop"
+          "value": "assistant"
         },
         {
-          "id": "step_1_text_present",
+          "id": "step_1_finish",
           "source": "requests",
-          "pointer": "/1/response/choices/0/message/content",
-          "operator": "non_empty"
+          "pointer": "/1/response/choices/0/finish_reason",
+          "operator": "in",
+          "value": [
+            "stop",
+            "length"
+          ]
         },
         {
           "id": "step_2_http",
           "source": "requests",
           "pointer": "/2/http_status",
-          "operator": "equals",
-          "value": 200
-        },
-        {
-          "id": "step_2_one_choice",
-          "source": "requests",
-          "pointer": "/2/response/choices",
-          "operator": "length_equals",
-          "value": 1
-        },
-        {
-          "id": "step_2_success_finish",
-          "source": "requests",
-          "pointer": "/2/response/choices/0/finish_reason",
-          "operator": "equals",
-          "value": "stop"
-        },
-        {
-          "id": "step_2_text_present",
-          "source": "requests",
-          "pointer": "/2/response/choices/0/message/content",
-          "operator": "non_empty"
-        },
-        {
-          "id": "step_3_http",
-          "source": "requests",
-          "pointer": "/3/http_status",
           "operator": "in",
           "value": [
             400,
@@ -123,50 +154,54 @@
           ]
         },
         {
-          "id": "step_3_param_error",
-          "any": [
-            {
-              "id": "step_3_error_param",
-              "source": "requests",
-              "pointer": "/3/response/error/param",
-              "operator": "equals",
-              "value": "temperature"
-            },
-            {
-              "id": "step_3_error_message",
-              "source": "requests",
-              "pointer": "/3/response/error/message",
-              "operator": "contains",
-              "value": "temperature"
-            }
-          ]
-        },
-        {
-          "id": "step_4_http",
+          "id": "step_2_error_object",
           "source": "requests",
-          "pointer": "/4/http_status",
-          "operator": "in",
-          "value": [
-            400,
-            422
-          ]
+          "pointer": "/2/response/error",
+          "operator": "type",
+          "value": "object"
         },
         {
-          "id": "step_4_param_error",
+          "id": "step_2_param_error",
           "any": [
             {
-              "id": "step_4_error_param",
+              "id": "step_2_error_param",
               "source": "requests",
-              "pointer": "/4/response/error/param",
+              "pointer": "/2/response/error/param",
               "operator": "equals",
               "value": "temperature"
             },
             {
-              "id": "step_4_error_message",
-              "source": "requests",
-              "pointer": "/4/response/error/message",
-              "operator": "contains",
-              "value": "temperature"
+              "id": "step_2_param_from_message",
+              "all": [
+                {
+                  "id": "step_2_no_named_param",
+                  "any": [
+                    {
+                      "id": "step_2_error_param_absent",
+                      "source": "requests",
+                      "pointer": "/2/response/error/param",
+                      "operator": "not_exists"
+                    },
+                    {
+                      "id": "step_2_error_param_unknown",
+                      "source": "requests",
+                      "pointer": "/2/response/error/param",
+                      "operator": "in",
+                      "value": [
+                        null,
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "step_2_error_message",
+                  "source": "requests",
+                  "pointer": "/2/response/error/message",
+                  "operator": "regex",
+                  "value": "(?i)(?:^(?:field\\s+)?[\"'`]?temperature[\"'`]?(?:\\s|:|\\[)|^json: cannot unmarshal [^\\n]+ into Go struct field (?:[A-Za-z0-9_]+\\.)*temperature of type )"
+                }
+              ]
             }
           ]
         }
@@ -175,7 +210,22 @@
         "mode": "sequence",
         "steps": [
           {
-            "id": "accepted_1",
+            "id": "fixed_value",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Reply with exactly OK, without any other text."
+                  }
+                ],
+                "max_completion_tokens": 32,
+                "temperature": 1.0
+              }
+            }
+          },
+          {
+            "id": "nonfixed_value",
             "request": {
               "body": {
                 "messages": [
@@ -186,51 +236,6 @@
                 ],
                 "max_completion_tokens": 32,
                 "temperature": 0.6
-              }
-            }
-          },
-          {
-            "id": "accepted_2",
-            "request": {
-              "body": {
-                "messages": [
-                  {
-                    "role": "user",
-                    "content": "Reply with exactly OK, without any other text."
-                  }
-                ],
-                "max_completion_tokens": 32,
-                "temperature": 2
-              }
-            }
-          },
-          {
-            "id": "invalid_3",
-            "request": {
-              "body": {
-                "messages": [
-                  {
-                    "role": "user",
-                    "content": "Reply with exactly OK, without any other text."
-                  }
-                ],
-                "max_completion_tokens": 32,
-                "temperature": -0.01
-              }
-            }
-          },
-          {
-            "id": "invalid_4",
-            "request": {
-              "body": {
-                "messages": [
-                  {
-                    "role": "user",
-                    "content": "Reply with exactly OK, without any other text."
-                  }
-                ],
-                "max_completion_tokens": 32,
-                "temperature": 2.01
               }
             }
           }

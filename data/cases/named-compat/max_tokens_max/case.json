@@ -1,32 +1,18 @@
 {
   "schema_version": 3,
-  "id": "d9cc8bee-f38a-5ae3-972d-ba8742c78e06",
-  "key": "named_compat.max_tokens_max",
+  "id": "e9e2241c-7a2a-4cae-82ce-bc41ccd6affe",
+  "key": "kimi31.named_compat.max_tokens_max",
   "name": "max_tokens_max",
-  "description": "T1/T2 · 默认 16384/16385 来自 GPT-4o mini 的公开最大输出 16384；它是已弃用的参考模型，不是通用上限。其他模型或路由必须按其官方文档成对覆盖 M 和 M+1，且确认支持旧字段 max_tokens。短提示要求只回复 OK，断言最多实际生成 32 token；路由仍可能按请求上限预留配额。验证 M 准入、M+1 触发字段错误，不测耗尽上限、上下文总量或静默钳制实现。 来源（2026-12-07）：https://platform.openai.com/docs/api-reference/chat/create、https://platform.openai.com/docs/models/gpt-4o-mini",
-  "dimension": "parameters",
+  "description": "T1 · Kimi K3.1 Pro Chat 主字段 max_completion_tokens=16385 的普通准入；不是 Kimi 上限，也不要求生成 16385 token。弃用字段和百万 token 边界由独立用例检查。来源（2026-12-08）：https://platform.kimi.ai/docs/api/chat.md、https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart.md",
+  "dimension": "kimi.contract",
   "enabled": true,
   "default": false,
   "severity": "normal",
   "execution_mode": "automatic",
   "definitions": {
     "openai-chat": {
-      "inputs": {
-        "max_tokens_limit": {
-          "type": "integer",
-          "description": "目标模型及路由在本短提示下支持的 max_tokens 整数上限 M。默认仅参考 GPT-4o mini；其他模型按文档覆盖两个输入。",
-          "required": true,
-          "minimum": 1,
-          "default": 16384
-        },
-        "max_tokens_over_limit": {
-          "type": "integer",
-          "description": "同一上限加 1；断言只校验此值大于 M，由 Suite 作者确认相邻。默认仅参考 GPT-4o mini。",
-          "required": true,
-          "minimum": 2,
-          "default": 16385
-        }
-      },
+      "evidence_gate": "exchange",
+      "inputs": {},
       "request": {
         "body": {
           "messages": [
@@ -35,9 +21,7 @@
               "content": "Reply with exactly OK, without any other text."
             }
           ],
-          "max_tokens": {
-            "$input": "max_tokens_limit"
-          }
+          "max_completion_tokens": 16385
         }
       },
       "assertions": [
@@ -55,6 +39,31 @@
           "value": 200
         },
         {
+          "id": "step_0_no_error",
+          "any": [
+            {
+              "id": "step_0_error_absent",
+              "source": "requests",
+              "pointer": "/0/response/error",
+              "operator": "not_exists"
+            },
+            {
+              "id": "step_0_error_null",
+              "source": "requests",
+              "pointer": "/0/response/error",
+              "operator": "type",
+              "value": "null"
+            }
+          ]
+        },
+        {
+          "id": "step_0_choices_array",
+          "source": "requests",
+          "pointer": "/0/response/choices",
+          "operator": "type",
+          "value": "array"
+        },
+        {
           "id": "step_0_one_choice",
           "source": "requests",
           "pointer": "/0/response/choices",
@@ -62,86 +71,23 @@
           "value": 1
         },
         {
-          "id": "step_0_success_finish",
+          "id": "step_0_assistant_role",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "step_0_finish",
           "source": "requests",
           "pointer": "/0/response/choices/0/finish_reason",
-          "operator": "equals",
-          "value": "stop"
-        },
-        {
-          "id": "step_0_text_present",
-          "source": "requests",
-          "pointer": "/0/response/choices/0/message/content",
-          "operator": "non_empty"
-        },
-        {
-          "id": "step_1_http",
-          "source": "requests",
-          "pointer": "/1/http_status",
           "operator": "in",
           "value": [
-            400,
-            422
+            "stop",
+            "length"
           ]
-        },
-        {
-          "id": "step_1_param_error",
-          "any": [
-            {
-              "id": "step_1_error_param",
-              "source": "requests",
-              "pointer": "/1/response/error/param",
-              "operator": "equals",
-              "value": "max_tokens"
-            },
-            {
-              "id": "step_1_error_message",
-              "source": "requests",
-              "pointer": "/1/response/error/message",
-              "operator": "contains",
-              "value": "max_tokens"
-            }
-          ]
-        },
-        {
-          "id": "over_limit_is_greater",
-          "source": "requests",
-          "pointer": "/1/request_body/max_tokens",
-          "operator": "gt",
-          "expected_from": {
-            "source": "requests",
-            "pointer": "/0/request_body/max_tokens"
-          }
-        },
-        {
-          "id": "admitted_output_stays_short",
-          "source": "requests",
-          "pointer": "/0/response/usage/completion_tokens",
-          "operator": "lte",
-          "value": 32
         }
-      ],
-      "workflow": {
-        "mode": "sequence",
-        "steps": [
-          {
-            "id": "over_limit",
-            "request": {
-              "body": {
-                "messages": [
-                  {
-                    "role": "user",
-                    "content": "Reply with exactly OK, without any other text."
-                  }
-                ],
-                "max_tokens": {
-                  "$input": "max_tokens_over_limit"
-                }
-              }
-            }
-          }
-        ]
-      }
+      ]
     }
   }
 }

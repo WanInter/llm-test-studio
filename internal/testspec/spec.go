@@ -32,6 +32,11 @@ func Decode(raw json.RawMessage) (Spec, error) {
 	if err != nil {
 		return spec, fmt.Errorf("invalid case spec: %w", err)
 	}
+	for key := range fields {
+		if strings.EqualFold(key, "evidence_gate") && (key != "evidence_gate" || spec.EvidenceGate == "") {
+			return spec, errors.New("evidence_gate must be exchange or observation when present")
+		}
+	}
 	if inputs, exists := fields["inputs"]; exists && spec.Inputs != nil {
 		if _, err := strictObject(inputs, nil); err != nil {
 			return spec, fmt.Errorf("invalid case inputs: %w", err)
@@ -47,6 +52,18 @@ func Decode(raw json.RawMessage) (Spec, error) {
 }
 
 func (spec Spec) Validate() error {
+	switch spec.EvidenceGate {
+	case "", GateObservation:
+	case GateExchange:
+		if len(spec.Assertions) == 0 {
+			return errors.New("exchange evidence gate requires assertions")
+		}
+	default:
+		return errors.New("unknown evidence_gate")
+	}
+	if spec.EvidenceGate != "" && spec.Workflow != nil && spec.Workflow.Mode != "sequence" {
+		return errors.New("evidence_gate supports only single requests and sequence workflows")
+	}
 	if spec.Inputs == nil || spec.Assertions == nil {
 		return errors.New("case inputs must be an object and assertions must be an array")
 	}
@@ -71,6 +88,9 @@ func (spec Spec) Validate() error {
 	}
 	seen := map[string]bool{}
 	for _, assertion := range spec.Assertions {
+		if assertion.Operator == "public_https_url" && (spec.EvidenceGate != GateExchange || spec.Workflow != nil) {
+			return errors.New("public_https_url requires the single-request exchange evidence gate")
+		}
 		if err := validateAssertion(assertion, 0, seen); err != nil {
 			return err
 		}

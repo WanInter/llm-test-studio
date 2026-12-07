@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "id": "2cf4d225-5465-5258-b3f8-f6336a483d3f",
-  "key": "named_compat.tool_choice_none4",
+  "id": "fc6de225-8785-5c3d-8b22-82e1abc137ba",
+  "key": "kimi31.named_compat.tool_choice_none4",
   "name": "tool_choice_none4",
   "description": "显式 tool_choice=none。流式请求要求有参调用且提供文本兜底。检查 SSE 正常结束，聚合后回复 FLAG_DISABLED_43，不产生工具调用。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create。",
-  "dimension": "tools",
+  "dimension": "kimi.contract",
   "enabled": true,
   "default": false,
   "severity": "normal",
@@ -187,7 +187,8 @@
             }
           ]
         }
-      ]
+      ],
+      "evidence_gate": "exchange"
     }
   }
 }

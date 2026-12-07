@@ -1,0 +1,69 @@
+{
+  "schema_version": 3,
+  "id": "0283d597-09f8-5b07-9a56-a77bbd6a9c13",
+  "key": "named_compat.image_cont_url",
+  "name": "image_cont_url",
+  "description": "OpenAI Chat 标准图像输入：image_url.url 为公开 HTTPS PNG 直链。默认使用本仓库固定提交的合成数字 7 图片（fixtures/number-7.png，Apache-2.0）；选择支持 Chat 视觉输入的模型。通过条件为 HTTP 200、正常结束且答案仅为 7。来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create。",
+  "dimension": "multimodal",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {
+        "image_url": {
+          "type": "string",
+          "required": true,
+          "description": "可覆盖为供应商可直接获取、中央显示数字 7 的 HTTPS PNG 直链。",
+          "default": "https://raw.githubusercontent.com/WanInter/llm-test-studio/ce036f81aabd6a056095c1188112203eb7f2705f/fixtures/number-7.png"
+        }
+      },
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "image_url",
+                  "image_url": {
+                    "url": {
+                      "$input": "image_url"
+                    }
+                  }
+                },
+                {
+                  "type": "text",
+                  "text": "What digit is shown in the center of the image? Return only the digit."
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http_status",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "operator": "equals",
+          "value": "stop",
+          "pointer": "/choices/0/finish_reason"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "7",
+          "transform": "trim"
+        }
+      ]
+    }
+  }
+}

@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "id": "47036a6a-097a-54b8-a8e9-53f28cfd242f",
-  "key": "named_compat.tool_choice_required2",
+  "id": "4ee3efcf-f3e0-5114-8bf2-e4fac41235e4",
+  "key": "kimi31.named_compat.tool_choice_required2",
   "name": "tool_choice_required2",
   "description": "显式 tool_choice=required。使用唯一无参函数 fixture_ping，验证实参解码为 JSON 空对象，而不是空字符串、数组或 null。 不执行工具。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create；https://developers.openai.com/api/docs/guides/function-calling。",
-  "dimension": "tools",
+  "dimension": "kimi.contract",
   "enabled": true,
   "default": false,
   "severity": "normal",
@@ -147,7 +147,8 @@
           "value": {},
           "transform": "json"
         }
-      ]
+      ],
+      "evidence_gate": "exchange"
     }
   }
 }

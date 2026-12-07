@@ -40,6 +40,47 @@ func TestCatalogMergesBuiltinAndUserCasesByGroupWithUserOverride(t *testing.T) {
 	}
 }
 
+func TestRetiredCaseOverlayAndCurrentBuiltinSharePublishedPath(t *testing.T) {
+	const oldKey = "named_compat.params_seed"
+	old := []byte(caseJSON(oldKey, "Published"))
+	var meta struct{ ID string }
+	if err := json.Unmarshal(old, &meta); err != nil {
+		t.Fatal(err)
+	}
+	current := []byte(caseJSON("kimi31."+oldKey, "Current"))
+	service, err := casecatalog.New(casecatalog.Options{
+		Builtin: fstest.MapFS{
+			"compatibility/" + meta.ID + "/openai-chat/params_seed.json": {Data: old},
+			"named-compat/params_seed/case.json":                         {Data: current},
+		}, UserRoot: t.TempDir(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := t.Context()
+	if err := service.Save(ctx, "named-compat", "params_seed", []byte(caseJSON(oldKey, "My override"))); err != nil {
+		t.Fatal(err)
+	}
+	count, err := service.Count(ctx)
+	if err != nil || count != 2 {
+		t.Fatalf("count=%d, error=%v", count, err)
+	}
+	overlay, err := service.Find(ctx, meta.ID)
+	if err != nil || overlay.Source != casecatalog.SourceUser || overlay.TestCase.Name != "My override" {
+		t.Fatalf("overlay=%+v, error=%v", overlay, err)
+	}
+	if err := service.Save(ctx, "named-compat", "params_seed", current); !errors.Is(err, casecatalog.ErrCollision) {
+		t.Fatalf("would overwrite retired user data: %v", err)
+	}
+	if err := service.Delete(ctx, meta.ID, overlay.TestCase.Revision); err != nil {
+		t.Fatal(err)
+	}
+	restored, err := service.Find(ctx, meta.ID)
+	if err != nil || restored.TestCase.Name != "Published" || restored.Group != "named-compat" {
+		t.Fatalf("restored=%+v, error=%v", restored, err)
+	}
+}
+
 func TestSaveCreatesExeRelativeGroupCaseLayoutAndReloadsIt(t *testing.T) {
 	root := t.TempDir()
 	catalog, err := casecatalog.New(casecatalog.Options{Builtin: fstest.MapFS{}, UserRoot: root, Now: func() time.Time { return time.Date(2026, 8, 31, 11, 0, 0, 0, time.UTC) }})

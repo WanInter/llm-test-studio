@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "id": "ea3216c8-7a34-590c-bbdc-e78f773bb6f8",
-  "key": "named_compat.tool_calling3",
+  "id": "eddab5be-e902-553e-9476-77a0606e752e",
+  "key": "kimi31.named_compat.tool_calling3",
   "name": "tool_calling3",
   "description": "显式 auto 声明读、写两个候选，检查按任务选择只读的 lookup_label(label=\"indigo\")，不把其他函数的调用视为成功；不执行工具。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create；https://developers.openai.com/api/docs/guides/function-calling。",
-  "dimension": "tools",
+  "dimension": "kimi.contract",
   "enabled": true,
   "default": false,
   "severity": "normal",
@@ -174,7 +174,8 @@
           },
           "transform": "json"
         }
-      ]
+      ],
+      "evidence_gate": "exchange"
     }
   }
 }

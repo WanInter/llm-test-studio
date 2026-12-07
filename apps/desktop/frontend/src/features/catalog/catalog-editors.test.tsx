@@ -202,28 +202,50 @@ describe("current protocol catalog editors", () => {
     await user.click(screen.getByRole("button", { name: "Save case" }))
     await waitFor(() => expect(updateTestCase).toHaveBeenCalled())
     expect(updateTestCase.mock.calls[0][0]).toMatchObject({ definitions: { "openai-chat": { inputs: { prompt: { type: "string", default: "hello" } }, assertions: [] } } })
+    expect(updateTestCase.mock.calls[0][0].definitions["openai-chat"]).not.toHaveProperty("evidence_gate")
     expect(updateTestCase.mock.calls[0][0]).not.toHaveProperty("model_targets")
   })
   it("keeps independent protocol drafts while saving one Case", async () => {
     const user = userEvent.setup()
     const item = structuredClone(FIXTURE_CATALOG.test_cases[0])
+    item.definitions["openai-chat"]!.evidence_gate = "exchange"
     const updateTestCase = vi.fn(async (_command: Record<string, any>) => FIXTURE_CATALOG)
     render(<I18nextProvider i18n={createAppI18n("en-US")}><CatalogEditor kind="case" item={item} catalog={FIXTURE_CATALOG} actions={{ updateTestCase } as unknown as CatalogActions} pending={false} mutate={async operation => { await operation() }} /></I18nextProvider>)
     await user.click(screen.getByRole("button", { name: "Edit case" }))
     const bodyLabel = "Request body / Generator (JSON)"
     fireEvent.change(screen.getByLabelText(bodyLabel), { target: { value: '{"messages":[' } })
+    const gate = screen.getByRole("combobox", { name: "Evidence gate" })
+    expect(gate).toHaveValue("Require exchange evidence")
     await user.click(screen.getByRole("checkbox", { name: "OpenAI Responses" }))
+    expect(gate).toHaveValue("Default (no gate)")
+    await user.click(gate)
+    await user.click(screen.getByRole("option", { name: "Observation only" }))
     fireEvent.change(screen.getByLabelText(bodyLabel), { target: { value: '{"input":"native response"}' } })
     await user.click(screen.getByRole("combobox", { name: "Edit protocol" }))
     await user.click(screen.getByRole("option", { name: "OpenAI Chat" }))
+    expect(gate).toHaveValue("Require exchange evidence")
     expect(screen.getByLabelText(bodyLabel)).toHaveValue('{"messages":[')
     fireEvent.change(screen.getByLabelText(bodyLabel), { target: { value: '{"messages":[{"role":"user","content":"chat draft"}]}' } })
     await user.click(screen.getByRole("button", { name: "Save case" }))
     await waitFor(() => expect(updateTestCase).toHaveBeenCalledOnce())
     expect(updateTestCase.mock.calls[0][0]).toMatchObject({ id: item.id, definitions: {
-      "openai-chat": { request: { body: { messages: [{ role: "user", content: "chat draft" }] } } },
-      "openai-responses": { request: { body: { input: "native response" } } },
+      "openai-chat": { evidence_gate: "exchange", request: { body: { messages: [{ role: "user", content: "chat draft" }] } } },
+      "openai-responses": { evidence_gate: "observation", request: { body: { input: "native response" } } },
     } })
+  })
+
+  it("omits an existing evidence gate when explicitly reset to default", async () => {
+    const user = userEvent.setup()
+    const item = structuredClone(FIXTURE_CATALOG.test_cases[0])
+    item.definitions["openai-chat"]!.evidence_gate = "observation"
+    const updateTestCase = vi.fn<CatalogActions["updateTestCase"]>().mockResolvedValue(FIXTURE_CATALOG)
+    render(<I18nextProvider i18n={createAppI18n("en-US")}><CatalogEditor kind="case" item={item} catalog={FIXTURE_CATALOG} actions={{ updateTestCase } as unknown as CatalogActions} pending={false} mutate={async operation => { await operation() }} /></I18nextProvider>)
+    await user.click(screen.getByRole("button", { name: "Edit case" }))
+    await user.click(screen.getByRole("combobox", { name: "Evidence gate" }))
+    await user.click(screen.getByRole("option", { name: "Default (no gate)" }))
+    await user.click(screen.getByRole("button", { name: "Save case" }))
+    await waitFor(() => expect(updateTestCase).toHaveBeenCalledOnce())
+    expect(updateTestCase.mock.calls[0][0].definitions["openai-chat"]).not.toHaveProperty("evidence_gate")
   })
 
   it("keeps plan entry ids and parameters independent without authoring model/channel bindings", async () => {

@@ -14,6 +14,7 @@ import (
 	"image/jpeg"
 	"image/png"
 	"math"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -106,24 +107,28 @@ func normalizeWatermark(value string) (string, error) {
 }
 
 type htmlReport struct {
-	Detail             Detail
-	Watermark          string
-	Language           string
-	Labels             htmlLabels
-	Conclusion         string
-	Metrics            []namedMetric
-	SLA                []namedMetric
-	Issues             []string
-	Suites             []htmlEntryReport
-	Unassigned         []resultRow
-	GeneratedUTC       string
-	PerformanceMetrics []namedMetric
-	Dimensions         []htmlDimensionStatistic
+	Detail                Detail
+	Watermark             string
+	Language              string
+	Labels                htmlLabels
+	Conclusion            string
+	Metrics               []namedMetric
+	SLA                   []namedMetric
+	Issues                []string
+	Suites                []htmlEntryReport
+	Unassigned            []resultRow
+	GeneratedUTC          string
+	PerformanceMetrics    []namedMetric
+	Dimensions            []htmlDimensionStatistic
+	HasRequiredDimensions bool
 }
 
 type htmlDimensionStatistic struct {
 	DimensionStatistic
-	PassRate string
+	Label          string
+	PassRate       string
+	RequiredPassed string
+	Unverified     uint64
 }
 
 type htmlEntryReport struct {
@@ -170,6 +175,7 @@ type htmlLabels struct {
 	Suite, Entry, Cases, Case, Type, Revision, Severity, Unassigned                           string
 	PerformanceSummary, PerformanceSummaryScope                                               string
 	DimensionStatistics, DimensionScope, Dimension, PassRate, Observed, Indeterminate, NotRun string
+	RequiredPassed, Unverified                                                                string
 }
 
 type namedMetric struct {
@@ -220,6 +226,7 @@ func renderHTML(detail Detail, watermark, locale string) ([]byte, error) {
 }
 
 func reportHTMLView(detail Detail, watermark, locale string) htmlReport {
+	dimensions := htmlDimensionStatistics(detail.DimensionStatistics, locale)
 	return htmlReport{
 		Detail: detail, Watermark: watermark, Language: locale, Labels: exportHTMLLabels(locale), Conclusion: localizedVerdict(detail.Report.Conclusion.Verdict, locale),
 		Metrics: sortedMetrics(detail.Report.Metrics), SLA: sortedMetrics(detail.Report.SLA),
@@ -227,20 +234,55 @@ func reportHTMLView(detail Detail, watermark, locale string) htmlReport {
 		Unassigned:         resultRows(detail.UnassignedRequestResults),
 		GeneratedUTC:       detail.Report.GeneratedAt.Format("2006-01-02 15:04:05 UTC"),
 		PerformanceMetrics: sortedMetrics(performanceSummaryMetrics(detail.PerformanceSummary)),
-		Dimensions:         htmlDimensionStatistics(detail.DimensionStatistics),
+		Dimensions:         dimensions,
+		HasRequiredDimensions: slices.ContainsFunc(dimensions, func(row htmlDimensionStatistic) bool {
+			return row.RequiredPassed != ""
+		}),
 	}
 }
 
-func htmlDimensionStatistics(statistics []DimensionStatistic) []htmlDimensionStatistic {
+func htmlDimensionStatistics(statistics []DimensionStatistic, locale string) []htmlDimensionStatistic {
 	rows := make([]htmlDimensionStatistic, 0, len(statistics))
 	for _, statistic := range statistics {
-		rate := "—"
-		if statistic.PassRatePercent != nil {
-			rate = fmt.Sprintf("%.2f%%", *statistic.PassRatePercent)
+		row := htmlDimensionStatistic{
+			DimensionStatistic: statistic,
+			Label:              reportDimensionLabel(statistic.Dimension, locale),
+			PassRate:           "—",
 		}
-		rows = append(rows, htmlDimensionStatistic{DimensionStatistic: statistic, PassRate: rate})
+		if statistic.PassRatePercent != nil {
+			row.PassRate = fmt.Sprintf("%.2f%%", *statistic.PassRatePercent)
+		}
+		if statistic.Dimension == "channel.media" || statistic.Dimension == "channel.ocr" {
+			row.RequiredPassed = fmt.Sprintf("%d/%d", statistic.PassedCaseCount, statistic.CaseCount)
+			row.Unverified = statistic.IndeterminateCaseCount + statistic.NotRunCaseCount + statistic.ObservedCaseCount
+		}
+		rows = append(rows, row)
 	}
 	return rows
+}
+
+func reportDimensionLabel(dimension, locale string) string {
+	var english, chinese string
+	switch dimension {
+	case "channel.media":
+		english, chinese = "Channel media", "渠道媒体"
+	case "channel.ocr":
+		english, chinese = "Channel OCR", "渠道 OCR"
+	case "channel.cache":
+		english, chinese = "Channel cache", "渠道缓存"
+	case "channel.compatibility":
+		english, chinese = "Channel compatibility", "渠道兼容性"
+	case "kimi.contract":
+		english, chinese = "Kimi platform contract", "Kimi 开放平台契约"
+	case "observation":
+		english, chinese = "Observation only", "仅观察"
+	default:
+		return dimension
+	}
+	if locale == "en-US" {
+		return english
+	}
+	return chinese
 }
 
 func htmlEntryReports(suites []EntryDetail, locale string) []htmlEntryReport {
@@ -302,10 +344,11 @@ func renderJSON(detail Detail, watermark string) ([]byte, error) {
 func exportHTMLLabels(locale string) htmlLabels {
 	if locale == "en-US" {
 		return htmlLabels{
-			DimensionStatistics: "Compatibility by dimension", Dimension: "Dimension", PassRate: "Pass rate",
+			DimensionStatistics: "Compatibility by dimension", Dimension: "Dimension", PassRate: "Verified pass rate",
+			RequiredPassed: "Passed / required", Unverified: "Unverified",
 			Observed: "Observation only", Indeterminate: "Indeterminate", NotRun: "Not executed",
 			DimensionScope: "Each case counts once per entry, regardless of request count. " +
-				"Pass rate = passed / (passed + failed). Observation-only, indeterminate and unexecuted cases " +
+				"Verified pass rate = passed / (passed + failed). Observation-only, indeterminate and unexecuted cases " +
 				"are listed separately; warmup and performance items are excluded. " +
 				"Dimensions come from the frozen run snapshot.",
 			PerformanceSummary:      "Overall performance statistics",
@@ -319,9 +362,10 @@ func exportHTMLLabels(locale string) htmlLabels {
 		}
 	}
 	return htmlLabels{
-		DimensionStatistics: "维度兼容性统计", Dimension: "维度", PassRate: "通过率",
+		DimensionStatistics: "维度兼容性统计", Dimension: "维度", PassRate: "已验证通过率",
+		RequiredPassed: "通过 / 必测", Unverified: "未验证",
 		Observed: "仅观察", Indeterminate: "待判定", NotRun: "未执行",
-		DimensionScope:          "每个执行项中的用例计一次，不按请求数加权。通过率 = 通过 /（通过 + 失败）；仅观察、待判定和未执行单列，不含预热与性能项。维度取自运行时冻结的快照。",
+		DimensionScope:          "每个执行项中的用例计一次，不按请求数加权。已验证通过率 = 通过 /（通过 + 失败）；仅观察、待判定和未执行单列，不含预热与性能项。维度取自运行时冻结的快照。",
 		PerformanceSummary:      "性能总统计",
 		PerformanceSummaryScope: "仅汇总已有性能稳态观测，不含预热、爬坡及功能用例。缓存命中率按输入 Token 加权；吞吐按累计稳态用时计算。",
 		Request:                 "请求", Status: "状态", Input: "输入", Output: "输出", Error: "错误", Queue: "排队", Metric: "指标", Average: "平均", StreamingTiming: "流式时序分布", TTFTAny: "TTFT（含推理）", TTFTVisible: "TTFT（可见内容）", TTST: "TTST（第二语义块）", ObservedICL: "Observed ICL（语义块间隔，非 Token ITL）", SemanticChunks: "语义块数",
@@ -520,8 +564,8 @@ var reportHTMLTemplate = template.Must(template.New("report").Funcs(template.Fun
 {{if .Issues}}<ul class="issues">{{range .Issues}}<li>{{.}}</li>{{end}}</ul>{{end}}
 {{if .Detail.PerformanceSummary}}<h2>{{.Labels.PerformanceSummary}}</h2><p class="muted">{{.Labels.PerformanceSummaryScope}}</p><section class="grid">{{range .PerformanceMetrics}}<div class="card"><strong>{{.Value}} {{.Unit}}</strong><span>{{.Name}}</span></div>{{end}}</section>{{end}}
 {{if .Dimensions}}<h2>{{.Labels.DimensionStatistics}}</h2><p class="muted">{{.Labels.DimensionScope}}</p>
-<div class="scroll"><table><thead><tr><th>{{.Labels.Dimension}}</th><th>{{.Labels.PassRate}}</th><th>{{.Labels.Cases}}</th><th>{{.Labels.StatusPassed}}</th><th>{{.Labels.StatusFailed}}</th><th>{{.Labels.Observed}}</th><th>{{.Labels.Indeterminate}}</th><th>{{.Labels.NotRun}}</th></tr></thead>
-<tbody>{{range .Dimensions}}<tr><td>{{.Dimension}}</td><td>{{.PassRate}}</td><td>{{.CaseCount}}</td><td>{{.PassedCaseCount}}</td><td>{{.FailedCaseCount}}</td><td>{{.ObservedCaseCount}}</td><td>{{.IndeterminateCaseCount}}</td><td>{{.NotRunCaseCount}}</td></tr>{{end}}</tbody></table></div>{{end}}
+<div class="scroll"><table><thead><tr><th>{{.Labels.Dimension}}</th>{{if .HasRequiredDimensions}}<th>{{.Labels.RequiredPassed}}</th><th>{{.Labels.Unverified}}</th>{{end}}<th>{{.Labels.PassRate}}</th><th>{{.Labels.Cases}}</th><th>{{.Labels.StatusPassed}}</th><th>{{.Labels.StatusFailed}}</th><th>{{.Labels.Observed}}</th><th>{{.Labels.Indeterminate}}</th><th>{{.Labels.NotRun}}</th></tr></thead>
+<tbody>{{range .Dimensions}}<tr><td>{{.Label}}</td>{{if $.HasRequiredDimensions}}{{if .RequiredPassed}}<td>{{.RequiredPassed}}</td><td>{{.Unverified}}</td>{{else}}<td>—</td><td>—</td>{{end}}{{end}}<td>{{.PassRate}}</td><td>{{.CaseCount}}</td><td>{{.PassedCaseCount}}</td><td>{{.FailedCaseCount}}</td><td>{{.ObservedCaseCount}}</td><td>{{.IndeterminateCaseCount}}</td><td>{{.NotRunCaseCount}}</td></tr>{{end}}</tbody></table></div>{{end}}
 <h2>{{.Labels.CoreMetrics}}</h2><section class="grid">{{range .Metrics}}<div class="card"><strong>{{.Value}} {{.Unit}}</strong><span>{{.Name}} · {{.Samples}} {{$.Labels.Samples}}</span></div>{{end}}</section>
 <h2>SLA</h2><section class="grid">{{range .SLA}}<div class="card"><strong>{{.Value}} {{.Unit}}</strong><span>{{.Name}} · {{.Samples}} samples</span></div>{{end}}</section>
 {{range .Suites}}<section class="suite" data-suite-entry-id="{{.Detail.EntryID}}" data-suite-status="{{.Detail.Status}}" data-suite-conclusion="{{.Detail.Conclusion.Verdict}}">
@@ -634,11 +678,20 @@ func formalReportImageLines(detail Detail) []string {
 	if len(detail.DimensionStatistics) > 0 {
 		lines = append(lines,
 			"COMPATIBILITY BY DIMENSION - CASES PER ENTRY, EXCLUDING WARMUP AND PERFORMANCE",
-			"PASS RATE = PASSED / (PASSED + FAILED); OTHER OUTCOMES COUNTED SEPARATELY",
+			"VERIFIED PASS RATE EXCLUDES UNVERIFIED AND OBSERVATION-ONLY CASES",
 		)
-		for _, row := range htmlDimensionStatistics(detail.DimensionStatistics) {
+		for _, row := range htmlDimensionStatistics(detail.DimensionStatistics, "en-US") {
+			rate := row.PassRate
+			if row.PassRatePercent == nil {
+				rate = "N/A"
+			}
 			lines = append(lines,
-				fmt.Sprintf("DIMENSION %s  PASS RATE %s  CASES %d", row.Dimension, row.PassRate, row.CaseCount),
+				fmt.Sprintf("DIMENSION %s  VERIFIED PASS RATE %s  CASES %d", row.Label, rate, row.CaseCount),
+			)
+			if row.RequiredPassed != "" {
+				lines = append(lines, fmt.Sprintf("PASSED / REQUIRED %s  UNVERIFIED %d", row.RequiredPassed, row.Unverified))
+			}
+			lines = append(lines,
 				fmt.Sprintf(
 					"PASSED %d  FAILED %d  OBSERVED %d  INDETERMINATE %d  NOT RUN %d",
 					row.PassedCaseCount,
@@ -900,6 +953,7 @@ func drawBitmapText(canvas *image.RGBA, x, y, scale int, value string, ink color
 }
 
 var bitmapGlyphs = map[rune][7]byte{
+	'%': {25, 26, 4, 4, 4, 11, 19},
 	' ': {}, '?': {14, 17, 1, 2, 4, 0, 4}, '-': {0, 0, 0, 31}, '.': {0, 0, 0, 0, 0, 6, 6}, '/': {1, 2, 4, 8, 16}, ':': {0, 4, 4, 0, 4, 4}, '_': {0, 0, 0, 0, 0, 0, 31},
 	'0': {14, 17, 19, 21, 25, 17, 14}, '1': {4, 12, 4, 4, 4, 4, 14}, '2': {14, 17, 1, 2, 4, 8, 31}, '3': {30, 1, 1, 14, 1, 1, 30}, '4': {2, 6, 10, 18, 31, 2, 2}, '5': {31, 16, 16, 30, 1, 1, 30}, '6': {14, 16, 16, 30, 17, 17, 14}, '7': {31, 1, 2, 4, 8, 8, 8}, '8': {14, 17, 17, 14, 17, 17, 14}, '9': {14, 17, 17, 15, 1, 1, 14},
 	'A': {14, 17, 17, 31, 17, 17, 17}, 'B': {30, 17, 17, 30, 17, 17, 30}, 'C': {14, 17, 16, 16, 16, 17, 14}, 'D': {30, 17, 17, 17, 17, 17, 30}, 'E': {31, 16, 16, 30, 16, 16, 31}, 'F': {31, 16, 16, 30, 16, 16, 16}, 'G': {14, 17, 16, 23, 17, 17, 15}, 'H': {17, 17, 17, 31, 17, 17, 17}, 'I': {14, 4, 4, 4, 4, 4, 14}, 'J': {7, 2, 2, 2, 18, 18, 12}, 'K': {17, 18, 20, 24, 20, 18, 17}, 'L': {16, 16, 16, 16, 16, 16, 31}, 'M': {17, 27, 21, 21, 17, 17, 17}, 'N': {17, 25, 21, 19, 17, 17, 17}, 'O': {14, 17, 17, 17, 17, 17, 14}, 'P': {30, 17, 17, 30, 16, 16, 16}, 'Q': {14, 17, 17, 17, 21, 18, 13}, 'R': {30, 17, 17, 30, 20, 18, 17}, 'S': {15, 16, 16, 14, 1, 1, 30}, 'T': {31, 4, 4, 4, 4, 4, 4}, 'U': {17, 17, 17, 17, 17, 17, 14}, 'V': {17, 17, 17, 17, 17, 10, 4}, 'W': {17, 17, 17, 21, 21, 21, 10}, 'X': {17, 17, 10, 4, 10, 17, 17}, 'Y': {17, 17, 10, 4, 4, 4, 4}, 'Z': {31, 1, 2, 4, 8, 16, 31},

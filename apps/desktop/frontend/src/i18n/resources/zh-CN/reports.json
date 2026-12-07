@@ -120,6 +120,12 @@
   },
   "dimensions": {
     "names": {
+      "channel.media": "渠道媒体",
+      "channel.ocr": "渠道 OCR",
+      "channel.cache": "渠道缓存",
+      "channel.compatibility": "渠道兼容性",
+      "kimi.contract": "Kimi 开放平台契约",
+      "observation": "仅观察",
       "artifact": "产物",
       "authorization": "鉴权",
       "billing": "计费",
@@ -212,20 +218,23 @@
       "glm53.web_search_search_result": "GLM 5.3 搜索结果"
     },
     "radar": "维度通过率雷达图",
-    "scale": "通过率 · 0–100%",
+    "scale": "已验证通过率 · 0–100%",
     "noData": "无数据",
     "detail": "{{dimension}}：{{rate}}；共 {{case_count}} 个用例，通过 {{passed_case_count}}，失败 {{failed_case_count}}，仅观察 {{observed_case_count}}，待判定 {{indeterminate_case_count}}，未执行 {{not_run_case_count}}",
     "title": "维度兼容性统计",
     "dimension": "维度",
     "passRate": "通过率",
+    "verifiedPassRate": "已验证通过率",
+    "requiredPassed": "通过 / 必测",
+    "unverified": "未验证",
     "total": "用例数",
     "passed": "通过",
     "failed": "失败",
-    "observed": "观测",
+    "observed": "已观察 / 总数",
     "indeterminate": "待定",
     "notRun": "未测",
     "rateAria": "{{dimension}} 通过率",
-    "scope": "每个执行项中的用例计一次，不按请求数加权。通过率 = 通过 /（通过 + 失败）；仅观察、待判定和未执行单列，不含预热与性能项。维度取自运行快照。"
+    "scope": "每个执行项中的用例计一次，不按请求数加权。已验证通过率 = 通过 /（通过 + 失败）；仅观察、待判定和未执行单列，不含预热与性能项。维度取自运行快照。"
   },
   "generation": {
     "loading_run": "运行已结束，正在准备报告…",

@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "id": "f9a7944d-419b-57a7-b152-a59183f05987",
-  "key": "named_compat.stream_usage_repeated",
+  "id": "cd1f748c-d1ce-58fa-b33e-2570232e9487",
+  "key": "kimi31.named_compat.stream_usage_repeated",
   "name": "stream_usage_repeated",
   "description": "请求 include_usage；普通分片不应上报用量，结束后的独立空 choices 分片应恰好上报一次总用量。内容片重复上报同一份计数也应失败。",
-  "dimension": "usage",
+  "dimension": "channel.compatibility",
   "enabled": true,
   "default": false,
   "severity": "normal",
@@ -142,7 +142,8 @@
             ]
           }
         }
-      ]
+      ],
+      "evidence_gate": "exchange"
     }
   }
 }

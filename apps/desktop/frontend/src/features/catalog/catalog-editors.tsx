@@ -2,7 +2,7 @@ import { isQuickPerformanceProtocol } from "@/features/quick-test/data"
 import { protocolOptions } from "./protocols"
 import { localizeStoredMessage, desktopLocale, translateDesktop as tx } from "@/i18n/runtime"
 import { protocolPresentation } from "@/features/protocols/registry"
-import { parseSuiteInput } from "./data"
+import { isEvidenceGate, parseSuiteInput } from "./data"
 import { createContext, useContext, useRef, useState, type FormEvent, type ReactNode } from "react"
 import ArrowDownIcon from "lucide-react/dist/esm/icons/arrow-down.mjs"
 import ArrowUpIcon from "lucide-react/dist/esm/icons/arrow-up.mjs"
@@ -33,7 +33,7 @@ import { PerformanceProfileFields } from "@/features/quick-test/performance-prof
 import { performanceFormFromProfile, performanceProfileFromForm, validatePerformanceForm, type PerformanceFieldErrors } from "@/features/quick-test/performance-profile"
 
 import type {
-  CatalogActions, CatalogChannel, CatalogChannelModel, CatalogLoadMode, CatalogModel,
+  CatalogActions, CatalogCaseSpec, CatalogChannel, CatalogChannelModel, CatalogEvidenceGate, CatalogLoadMode, CatalogModel,
   CatalogPlan, CatalogPlanParameterValue, CatalogProtocol, CatalogSnapshot, CatalogSuite,
   CatalogTestCase, DeleteCommand, PlanEntryCommand,
 } from "./data"
@@ -215,12 +215,13 @@ function MappingForm({ item, catalog, actions, mutate, pending, formTitle, onSav
 
 interface CaseProtocolDraft {
   inputs: string; body: string; assertions: string; operation: string; workflow: string
+  evidenceGate: CatalogEvidenceGate | "default"
 }
 
-function caseProtocolDraft(spec: Record<string, unknown>): CaseProtocolDraft {
+function caseProtocolDraft(spec: CatalogCaseSpec): CaseProtocolDraft {
   return { inputs: json(spec.inputs ?? {}), body: json((spec.request as { body?: unknown })?.body ?? {}),
     assertions: json(spec.assertions ?? []), operation: typeof spec.operation === "string" ? spec.operation : "default",
-    workflow: json(spec.workflow ?? null) }
+    workflow: json(spec.workflow ?? null), evidenceGate: spec.evidence_gate ?? "default" }
 }
 
 function CaseForm({ item, catalog, actions, mutate, pending, formTitle, onSaved }: FormProps<CatalogTestCase>) {
@@ -233,7 +234,7 @@ function CaseForm({ item, catalog, actions, mutate, pending, formTitle, onSaved 
     ? Object.fromEntries(Object.entries(item.definitions).map(([value, spec]) => [value, caseProtocolDraft(spec)]))
     : { "openai-chat": defaultDraft("openai-chat") })
   const draft = drafts[protocol] ?? defaultDraft(protocol)
-  const updateDraft = (field: keyof CaseProtocolDraft, value: string) => setDrafts(current => ({ ...current, [protocol]: { ...draft, [field]: value } }))
+  const updateDraft = <K extends keyof CaseProtocolDraft,>(field: K, value: CaseProtocolDraft[K]) => setDrafts(current => ({ ...current, [protocol]: { ...draft, [field]: value } }))
   const toggleProtocol = (value: CatalogProtocol, checked: boolean) => {
     const next = { ...drafts }
     if (checked) { next[value] = next[value] ?? defaultDraft(value); setProtocol(value) }
@@ -260,6 +261,7 @@ function CaseForm({ item, catalog, actions, mutate, pending, formTitle, onSaved 
         request: { body: parseJSON(current.body, `${value} · ${t("protocolDesign.body")}`) }, assertions: parsedAssertions,
         ...(current.operation === "default" ? {} : { operation: current.operation }),
         ...(parsedWorkflow === null ? {} : { workflow: parsedWorkflow }),
+        ...(current.evidenceGate === "default" ? {} : { evidence_gate: current.evidenceGate }),
       }
     }
     const command = {
@@ -282,6 +284,9 @@ function CaseForm({ item, catalog, actions, mutate, pending, formTitle, onSaved 
     <TextField label={tx("desktop:catalog_dimension")} value={dimension} onChange={setDimension} />
     <TextAreaField label={t("protocolDesign.inputs")} value={draft.inputs} onChange={value => updateDraft("inputs", value)} description={t("protocolDesign.inputsHint")} />
     <TextAreaField label={t("protocolDesign.body")} value={draft.body} onChange={value => updateDraft("body", value)} description={t("protocolDesign.bodyHint")} />
+    <SelectField label={t("protocolDesign.evidenceGate")} value={draft.evidenceGate}
+      options={[["default", t("protocolDesign.evidenceGates.default")], ["exchange", t("protocolDesign.evidenceGates.exchange")], ["observation", t("protocolDesign.evidenceGates.observation")]]}
+      onChange={value => { if (value === "default" || isEvidenceGate(value)) updateDraft("evidenceGate", value) }} />
     <TextAreaField label={t("protocolDesign.assertions")} value={draft.assertions} onChange={value => updateDraft("assertions", value)} description={t("protocolDesign.assertionsHint")} />
     <TextAreaField label={t("protocolDesign.workflow")} value={draft.workflow} onChange={value => updateDraft("workflow", value)} description={t("protocolDesign.workflowHint")} />
     <CheckField label={tx("desktop:catalog_enabled")} checked={enabled} onChange={setEnabled} />

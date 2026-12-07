@@ -102,6 +102,7 @@ func (*Module) Execute(ctx context.Context, execution runtime.Execution) testspe
 			request = runtime.Request{Method: http.MethodGet, Path: protocol.OpenAIModelsPath}
 		}
 		requestContext, cancel := sequence.RequestContext(ctx)
+		issueStart := len(observation.Issues)
 		response, err := execution.Transport.Send(requestContext, request)
 		runtime.ObserveCacheWriteHeaders(response.HTTP, &observation)
 		if err != nil {
@@ -126,6 +127,11 @@ func (*Module) Execute(ctx context.Context, execution runtime.Execution) testspe
 			parseJSON(response, &observation)
 		}
 		cancel()
+		if execution.Spec.EvidenceGate != "" {
+			for i := issueStart; i < len(observation.Issues); i++ {
+				observation.Issues[i].Stage = step.ID
+			}
+		}
 		exchange := runtime.Exchange(step.ID, request, response)
 		exchange.Response = append(json.RawMessage{}, observation.Response...)
 		exchange.Events = events

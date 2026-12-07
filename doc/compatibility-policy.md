@@ -1,5 +1,11 @@
 # Compatibility and data upgrades / 兼容性与数据升级
 
+## 待发布：K3.1 Pro 渠道验收口径
+
+同名全量入口改为显式选择的 `openai-chat.named-compat.kimi-k3.1-pro`，不根据模型字符串启用。新版 Case 使用 `kimi31.named_compat.*` key 和独立 ID；v2.1.0 的 `named_compat.*` 定义及全量 Suite、v2.0.0 八个 Suite 仍按已发布身份解析，保留原检查、原输入和历史报告含义。只要相应旧工作区仍受支持，这些定义就不移除。使用 CLI 显式选旧 key 可复现旧口径。
+
+`evidence_gate` 是原生 Spec 可选字段；省略时保留原求值行为。`exchange` 区分必测失败与受阻；在单请求定义中，顶层 `source: request` 且 `failure_status: indeterminate` 的断言验证请求前提，前提不成立时不计渠道失败。`observation` 记录观察而不认证能力。远端仅在所选定义使用新字段时要求 `exchange_evidence_gate`。不更改 SQLite、旧报告内容或既有通过率字段。升级不需数据迁移；降级后旧程序不能运行依赖新 Case ID 或新判定字段的任务，请使用与旧版本匹配的目录和升级前的工作区备份。离线覆盖原 ID、用户覆盖、CLI 相对和绝对根路径、正常与受阻步骤混合、全量快速任务及两端统计。见[覆盖矩阵与运行说明](../data/cases/named-compat/coverage.md)。
+
 ## v2.1.0 全量接口兼容性套件
 
 桌面和 CLI 共用 `openai-chat` 连接下的显式 `responses.create` 操作。它沿用所选模型、凭据和网关前缀，发送原生 Responses 请求并解码 JSON 或 SSE；普通 Chat、`models.list` 和原生 Responses 连接仍按原规则处理。执行包含此操作的远程任务要求 runner 声明 `openai_chat_responses_create`。只执行原生 Responses 定义不需要这项新能力。

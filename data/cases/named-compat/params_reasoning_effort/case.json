@@ -1,33 +1,18 @@
 {
   "schema_version": 3,
-  "id": "1e42995d-ff48-574a-809e-4ef3196acd1c",
-  "key": "named_compat.params_reasoning_effort",
+  "id": "957edf4f-ed2d-4b6b-aa29-46a529a671b8",
+  "key": "kimi31.named_compat.params_reasoning_effort",
   "name": "params_reasoning_effort",
-  "description": "T1/T2 · 默认参考 GPT-6.1 Terra 的 low；换模型时可绑定目标推理模型在 Chat 中明确支持的低成本枚举，验证该值完成及未知枚举被拒绝；不假设所有模型支持同一枚举，也不按推理 token 或时延判定档位生效。 来源（2026-12-07）：https://platform.openai.com/docs/api-reference/chat/create、https://platform.openai.com/docs/models/gpt-6.1-terra",
-  "dimension": "parameters",
+  "description": "T1/T2 · Kimi K3.1 Pro Chat：省略、low、high、max 须接纳，未知枚举及数值类型须以字段级参数错误拒绝。文档默认 max；省略后接纳不验证实际推理档位。来源（2026-12-08）：https://platform.kimi.ai/docs/api/chat.md",
+  "dimension": "kimi.contract",
   "enabled": true,
   "default": false,
   "severity": "normal",
   "execution_mode": "automatic",
   "definitions": {
     "openai-chat": {
-      "inputs": {
-        "reasoning_effort": {
-          "type": "string",
-          "description": "所选模型文档列明、可用于 Chat 的成本较低的推理档位，例如 low。默认参考支持 low 的 GPT-6.1 Terra；其他模型按文档覆盖。",
-          "required": true,
-          "enum": [
-            "none",
-            "minimal",
-            "low",
-            "medium",
-            "high",
-            "xhigh",
-            "max"
-          ],
-          "default": "low"
-        }
-      },
+      "evidence_gate": "exchange",
+      "inputs": {},
       "request": {
         "body": {
           "messages": [
@@ -36,10 +21,7 @@
               "content": "Reply with exactly OK, without any other text."
             }
           ],
-          "max_completion_tokens": 1024,
-          "reasoning_effort": {
-            "$input": "reasoning_effort"
-          }
+          "max_completion_tokens": 32
         }
       },
       "assertions": [
@@ -57,6 +39,31 @@
           "value": 200
         },
         {
+          "id": "step_0_no_error",
+          "any": [
+            {
+              "id": "step_0_error_absent",
+              "source": "requests",
+              "pointer": "/0/response/error",
+              "operator": "not_exists"
+            },
+            {
+              "id": "step_0_error_null",
+              "source": "requests",
+              "pointer": "/0/response/error",
+              "operator": "type",
+              "value": "null"
+            }
+          ]
+        },
+        {
+          "id": "step_0_choices_array",
+          "source": "requests",
+          "pointer": "/0/response/choices",
+          "operator": "type",
+          "value": "array"
+        },
+        {
           "id": "step_0_one_choice",
           "source": "requests",
           "pointer": "/0/response/choices",
@@ -64,22 +71,194 @@
           "value": 1
         },
         {
-          "id": "step_0_success_finish",
+          "id": "step_0_assistant_role",
           "source": "requests",
-          "pointer": "/0/response/choices/0/finish_reason",
+          "pointer": "/0/response/choices/0/message/role",
           "operator": "equals",
-          "value": "stop"
+          "value": "assistant"
         },
         {
-          "id": "step_0_text_present",
+          "id": "step_0_finish",
           "source": "requests",
-          "pointer": "/0/response/choices/0/message/content",
-          "operator": "non_empty"
+          "pointer": "/0/response/choices/0/finish_reason",
+          "operator": "in",
+          "value": [
+            "stop",
+            "length"
+          ]
         },
         {
           "id": "step_1_http",
           "source": "requests",
           "pointer": "/1/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step_1_no_error",
+          "any": [
+            {
+              "id": "step_1_error_absent",
+              "source": "requests",
+              "pointer": "/1/response/error",
+              "operator": "not_exists"
+            },
+            {
+              "id": "step_1_error_null",
+              "source": "requests",
+              "pointer": "/1/response/error",
+              "operator": "type",
+              "value": "null"
+            }
+          ]
+        },
+        {
+          "id": "step_1_choices_array",
+          "source": "requests",
+          "pointer": "/1/response/choices",
+          "operator": "type",
+          "value": "array"
+        },
+        {
+          "id": "step_1_one_choice",
+          "source": "requests",
+          "pointer": "/1/response/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "step_1_assistant_role",
+          "source": "requests",
+          "pointer": "/1/response/choices/0/message/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "step_1_finish",
+          "source": "requests",
+          "pointer": "/1/response/choices/0/finish_reason",
+          "operator": "in",
+          "value": [
+            "stop",
+            "length"
+          ]
+        },
+        {
+          "id": "step_2_http",
+          "source": "requests",
+          "pointer": "/2/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step_2_no_error",
+          "any": [
+            {
+              "id": "step_2_error_absent",
+              "source": "requests",
+              "pointer": "/2/response/error",
+              "operator": "not_exists"
+            },
+            {
+              "id": "step_2_error_null",
+              "source": "requests",
+              "pointer": "/2/response/error",
+              "operator": "type",
+              "value": "null"
+            }
+          ]
+        },
+        {
+          "id": "step_2_choices_array",
+          "source": "requests",
+          "pointer": "/2/response/choices",
+          "operator": "type",
+          "value": "array"
+        },
+        {
+          "id": "step_2_one_choice",
+          "source": "requests",
+          "pointer": "/2/response/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "step_2_assistant_role",
+          "source": "requests",
+          "pointer": "/2/response/choices/0/message/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "step_2_finish",
+          "source": "requests",
+          "pointer": "/2/response/choices/0/finish_reason",
+          "operator": "in",
+          "value": [
+            "stop",
+            "length"
+          ]
+        },
+        {
+          "id": "step_3_http",
+          "source": "requests",
+          "pointer": "/3/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step_3_no_error",
+          "any": [
+            {
+              "id": "step_3_error_absent",
+              "source": "requests",
+              "pointer": "/3/response/error",
+              "operator": "not_exists"
+            },
+            {
+              "id": "step_3_error_null",
+              "source": "requests",
+              "pointer": "/3/response/error",
+              "operator": "type",
+              "value": "null"
+            }
+          ]
+        },
+        {
+          "id": "step_3_choices_array",
+          "source": "requests",
+          "pointer": "/3/response/choices",
+          "operator": "type",
+          "value": "array"
+        },
+        {
+          "id": "step_3_one_choice",
+          "source": "requests",
+          "pointer": "/3/response/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "step_3_assistant_role",
+          "source": "requests",
+          "pointer": "/3/response/choices/0/message/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "step_3_finish",
+          "source": "requests",
+          "pointer": "/3/response/choices/0/finish_reason",
+          "operator": "in",
+          "value": [
+            "stop",
+            "length"
+          ]
+        },
+        {
+          "id": "step_4_http",
+          "source": "requests",
+          "pointer": "/4/http_status",
           "operator": "in",
           "value": [
             400,
@@ -87,21 +266,116 @@
           ]
         },
         {
-          "id": "step_1_param_error",
+          "id": "step_4_error_object",
+          "source": "requests",
+          "pointer": "/4/response/error",
+          "operator": "type",
+          "value": "object"
+        },
+        {
+          "id": "step_4_param_error",
           "any": [
             {
-              "id": "step_1_error_param",
+              "id": "step_4_error_param",
               "source": "requests",
-              "pointer": "/1/response/error/param",
+              "pointer": "/4/response/error/param",
               "operator": "equals",
               "value": "reasoning_effort"
             },
             {
-              "id": "step_1_error_message",
+              "id": "step_4_param_from_message",
+              "all": [
+                {
+                  "id": "step_4_no_named_param",
+                  "any": [
+                    {
+                      "id": "step_4_error_param_absent",
+                      "source": "requests",
+                      "pointer": "/4/response/error/param",
+                      "operator": "not_exists"
+                    },
+                    {
+                      "id": "step_4_error_param_unknown",
+                      "source": "requests",
+                      "pointer": "/4/response/error/param",
+                      "operator": "in",
+                      "value": [
+                        null,
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "step_4_error_message",
+                  "source": "requests",
+                  "pointer": "/4/response/error/message",
+                  "operator": "regex",
+                  "value": "(?i)(?:^(?:field\\s+)?[\"'`]?reasoning_effort[\"'`]?(?:\\s|:|\\[)|^json: cannot unmarshal [^\\n]+ into Go struct field (?:[A-Za-z0-9_]+\\.)*reasoning_effort of type )"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "step_5_http",
+          "source": "requests",
+          "pointer": "/5/http_status",
+          "operator": "in",
+          "value": [
+            400,
+            422
+          ]
+        },
+        {
+          "id": "step_5_error_object",
+          "source": "requests",
+          "pointer": "/5/response/error",
+          "operator": "type",
+          "value": "object"
+        },
+        {
+          "id": "step_5_param_error",
+          "any": [
+            {
+              "id": "step_5_error_param",
               "source": "requests",
-              "pointer": "/1/response/error/message",
-              "operator": "contains",
+              "pointer": "/5/response/error/param",
+              "operator": "equals",
               "value": "reasoning_effort"
+            },
+            {
+              "id": "step_5_param_from_message",
+              "all": [
+                {
+                  "id": "step_5_no_named_param",
+                  "any": [
+                    {
+                      "id": "step_5_error_param_absent",
+                      "source": "requests",
+                      "pointer": "/5/response/error/param",
+                      "operator": "not_exists"
+                    },
+                    {
+                      "id": "step_5_error_param_unknown",
+                      "source": "requests",
+                      "pointer": "/5/response/error/param",
+                      "operator": "in",
+                      "value": [
+                        null,
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "step_5_error_message",
+                  "source": "requests",
+                  "pointer": "/5/response/error/message",
+                  "operator": "regex",
+                  "value": "(?i)(?:^(?:field\\s+)?[\"'`]?reasoning_effort[\"'`]?(?:\\s|:|\\[)|^json: cannot unmarshal [^\\n]+ into Go struct field (?:[A-Za-z0-9_]+\\.)*reasoning_effort of type )"
+                }
+              ]
             }
           ]
         }
@@ -110,7 +384,7 @@
         "mode": "sequence",
         "steps": [
           {
-            "id": "invalid_1",
+            "id": "low",
             "request": {
               "body": {
                 "messages": [
@@ -119,8 +393,68 @@
                     "content": "Reply with exactly OK, without any other text."
                   }
                 ],
-                "max_completion_tokens": 1024,
+                "max_completion_tokens": 32,
+                "reasoning_effort": "low"
+              }
+            }
+          },
+          {
+            "id": "high",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Reply with exactly OK, without any other text."
+                  }
+                ],
+                "max_completion_tokens": 32,
+                "reasoning_effort": "high"
+              }
+            }
+          },
+          {
+            "id": "max",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Reply with exactly OK, without any other text."
+                  }
+                ],
+                "max_completion_tokens": 32,
+                "reasoning_effort": "max"
+              }
+            }
+          },
+          {
+            "id": "unknown_enum",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Reply with exactly OK, without any other text."
+                  }
+                ],
+                "max_completion_tokens": 32,
                 "reasoning_effort": "unsupported_effort"
+              }
+            }
+          },
+          {
+            "id": "wrong_type",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Reply with exactly OK, without any other text."
+                  }
+                ],
+                "max_completion_tokens": 32,
+                "reasoning_effort": 1
               }
             }
           }

@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "id": "825ee415-7f1a-588d-a4a8-3ada26f994e2",
+  "key": "named_compat.json_object2",
+  "name": "json_object2",
+  "description": "OpenAI Chat JSON mode 的嵌套样本，仍使用 response_format.type=json_object，不是第二种 API 模式。检查 JSON 对象中的嵌套对象和有序数字数组，解析后精确等于 {\"record\":{\"active\":true,\"counts\":[2,7]}}。数字 2、7 是自定测试值；不声称 JSON mode 强制该形状。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create。",
+  "dimension": "structured-output",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Return one JSON object with exactly one top-level key record. Its value is an object with exactly two keys: active (boolean true) and counts (an array of the numbers 2 then 7)."
+            }
+          ],
+          "response_format": {
+            "type": "json_object"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http_status",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "operator": "equals",
+          "value": "stop",
+          "pointer": "/choices/0/finish_reason"
+        },
+        {
+          "id": "json_answer",
+          "source": "text",
+          "operator": "equals",
+          "value": {
+            "record": {
+              "active": true,
+              "counts": [
+                2,
+                7
+              ]
+            }
+          },
+          "transform": "json"
+        }
+      ]
+    }
+  }
+}

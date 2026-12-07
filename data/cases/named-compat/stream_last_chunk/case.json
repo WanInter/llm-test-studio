@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "id": "e69f97b3-a600-5123-b793-438dbdafc909",
-  "key": "named_compat.stream_last_chunk",
+  "id": "45352d29-38b8-5403-94da-389ae24c8fd8",
+  "key": "kimi31.named_compat.stream_last_chunk",
   "name": "stream_last_chunk",
   "description": "不请求 usage；单 choice 的最后一个 JSON 分片须携带 stop，随后收到 [DONE]。即使多余空分片不影响拼接答案，也不应通过。",
-  "dimension": "streaming",
+  "dimension": "channel.compatibility",
   "enabled": true,
   "default": false,
   "severity": "normal",
@@ -87,7 +87,8 @@
           },
           "pointer": "/stream_finish_frame"
         }
-      ]
+      ],
+      "evidence_gate": "exchange"
     }
   }
 }

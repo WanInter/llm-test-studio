@@ -1,16 +1,17 @@
 {
   "schema_version": 3,
-  "id": "b6a11df4-fe31-5c13-8d78-e49e9baa20bf",
-  "key": "named_compat.params_conversation_request_id",
+  "id": "6c57f8db-df2c-406c-8c6f-97e3f30a7a1a",
+  "key": "kimi31.named_compat.params_conversation_request_id",
   "name": "params_conversation_request_id",
-  "description": "网关扩展探针：按名称解释为顶层字符串 conversation_request_id。携带该字段的请求须正常回答；通过只表明未拒绝，不能证明网关存储、透传、去重或串联了 ID。",
-  "dimension": "characterization",
+  "description": "T1 · K3.1 Pro Chat 网关扩展观察：保留顶层字符串 conversation_request_id，记录渠道的接纳、拒绝或异常。接纳不证明网关存储、透传、去重或串联了 ID，不计作能力通过。",
+  "dimension": "observation",
   "enabled": true,
   "default": false,
   "severity": "normal",
   "execution_mode": "automatic",
   "definitions": {
     "openai-chat": {
+      "evidence_gate": "observation",
       "inputs": {},
       "request": {
         "body": {
@@ -23,34 +24,7 @@
           "conversation_request_id": "named-compat-trace-01"
         }
       },
-      "assertions": [
-        {
-          "id": "http",
-          "source": "http.status",
-          "operator": "equals",
-          "value": 200
-        },
-        {
-          "id": "protocol",
-          "source": "issues",
-          "operator": "length_equals",
-          "value": 0
-        },
-        {
-          "id": "answer",
-          "source": "text",
-          "operator": "equals",
-          "transform": "trim",
-          "value": "BLUE"
-        },
-        {
-          "id": "completion",
-          "source": "response",
-          "operator": "equals",
-          "pointer": "/choices/0/finish_reason",
-          "value": "stop"
-        }
-      ]
+      "assertions": []
     }
   }
 }

@@ -1,0 +1,229 @@
+{
+  "schema_version": 3,
+  "id": "2307edbf-5903-5e4d-ac0a-fd4a08fdfca0",
+  "key": "named_compat.responses_background",
+  "name": "responses_background",
+  "description": "后台流式变体：background=true、stream=true。必须观察到后台响应创建、同一 ID 的 completed 终态和指定答案；不覆盖断线重连、轮询或取消。",
+  "dimension": "workflow",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Reply with the single word BLUE.",
+          "background": true,
+          "stream": true
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "done",
+          "source": "stream.completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "transform": "trim",
+          "value": "BLUE"
+        },
+        {
+          "id": "terminal_status",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "completed"
+        },
+        {
+          "id": "background",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/background",
+          "value": true
+        },
+        {
+          "id": "id_present",
+          "source": "response",
+          "operator": "non_empty",
+          "pointer": "/id"
+        },
+        {
+          "id": "created_for_same_id",
+          "source": "requests",
+          "pointer": "/0/events",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "created_event",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/type",
+              "value": "response.created"
+            },
+            {
+              "id": "created_id",
+              "source": "item",
+              "operator": "equals",
+              "expected_from": {
+                "source": "response",
+                "pointer": "/id"
+              },
+              "pointer": "/response/id"
+            }
+          ]
+        },
+        {
+          "id": "completed_event",
+          "source": "requests",
+          "pointer": "/0/events",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "completed_type",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/type",
+              "value": "response.completed"
+            },
+            {
+              "id": "completed_id",
+              "source": "item",
+              "operator": "equals",
+              "expected_from": {
+                "source": "response",
+                "pointer": "/id"
+              },
+              "pointer": "/response/id"
+            }
+          ]
+        }
+      ]
+    },
+    "openai-chat": {
+      "operation": "responses.create",
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Reply with the single word BLUE.",
+          "background": true,
+          "stream": true
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "done",
+          "source": "stream.completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "transform": "trim",
+          "value": "BLUE"
+        },
+        {
+          "id": "terminal_status",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "completed"
+        },
+        {
+          "id": "background",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/background",
+          "value": true
+        },
+        {
+          "id": "id_present",
+          "source": "response",
+          "operator": "non_empty",
+          "pointer": "/id"
+        },
+        {
+          "id": "created_for_same_id",
+          "source": "requests",
+          "pointer": "/0/events",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "created_event",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/type",
+              "value": "response.created"
+            },
+            {
+              "id": "created_id",
+              "source": "item",
+              "operator": "equals",
+              "expected_from": {
+                "source": "response",
+                "pointer": "/id"
+              },
+              "pointer": "/response/id"
+            }
+          ]
+        },
+        {
+          "id": "completed_event",
+          "source": "requests",
+          "pointer": "/0/events",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "completed_type",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/type",
+              "value": "response.completed"
+            },
+            {
+              "id": "completed_id",
+              "source": "item",
+              "operator": "equals",
+              "expected_from": {
+                "source": "response",
+                "pointer": "/id"
+              },
+              "pointer": "/response/id"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

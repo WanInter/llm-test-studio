@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "id": "ba461242-5290-59c4-9466-a50e2ef95fd1",
-  "key": "named_compat.max_tokens_min_completion",
+  "id": "78d92f6e-0005-574b-9f1d-4168ff570f03",
+  "key": "kimi31.named_compat.max_tokens_min_completion",
   "name": "max_tokens_min_completion",
-  "description": "T1/T2 · 以长答复任务验证 max_completion_tokens=1 的消耗和 length 终态，再测 0 的参数级拒绝。只适用于承诺最小值为 1 的目标；预算包括可见输出及推理 token，因此不断言必须看见正文。 OpenAI Chat 通用文档没有声明此下端点，结果仅表征目标路由。 来源（2026-12-07）：https://platform.openai.com/docs/api-reference/chat/create",
-  "dimension": "parameters",
+  "description": "K3.1 Pro 渠道的 max_completion_tokens 小预算回归：1 token 时验证 length 与整数计量，不要求非空正文；0 的 400/422 字段拒绝仅为参考渠道的负例，不外推为所有产品的统一下界。来源：2026-12-08 参考渠道交换记录；https://platform.kimi.ai/docs/api/chat.md。",
+  "dimension": "kimi.contract",
   "enabled": true,
   "default": false,
   "severity": "normal",
@@ -69,6 +69,13 @@
           ]
         },
         {
+          "id": "step_1_error_object",
+          "source": "requests",
+          "pointer": "/1/response/error",
+          "operator": "type",
+          "value": "object"
+        },
+        {
           "id": "step_1_param_error",
           "any": [
             {
@@ -79,11 +86,37 @@
               "value": "max_completion_tokens"
             },
             {
-              "id": "step_1_error_message",
-              "source": "requests",
-              "pointer": "/1/response/error/message",
-              "operator": "contains",
-              "value": "max_completion_tokens"
+              "id": "step_1_param_from_message",
+              "all": [
+                {
+                  "id": "step_1_no_named_param",
+                  "any": [
+                    {
+                      "id": "step_1_error_param_absent",
+                      "source": "requests",
+                      "pointer": "/1/response/error/param",
+                      "operator": "not_exists"
+                    },
+                    {
+                      "id": "step_1_error_param_unknown",
+                      "source": "requests",
+                      "pointer": "/1/response/error/param",
+                      "operator": "in",
+                      "value": [
+                        null,
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "step_1_error_message",
+                  "source": "requests",
+                  "pointer": "/1/response/error/message",
+                  "operator": "regex",
+                  "value": "(?i)(?:^(?:field\\s+)?[\"'`]?max_completion_tokens[\"'`]?(?:\\s|:|\\[)|^json: cannot unmarshal [^\\n]+ into Go struct field (?:[A-Za-z0-9_]+\\.)*max_completion_tokens of type )"
+                }
+              ]
             }
           ]
         }
@@ -106,7 +139,8 @@
             }
           }
         ]
-      }
+      },
+      "evidence_gate": "exchange"
     }
   }
 }

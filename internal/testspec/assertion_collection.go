@@ -68,14 +68,22 @@ func transformValue(value any, transform string) (any, error) {
 	}
 }
 
-func evaluateEach(assertion Assertion, observation Observation, result AssertionResult, actual any) AssertionResult {
+func evaluateEach(assertion Assertion, observation evaluation, result AssertionResult, actual any) AssertionResult {
 	items, ok := actual.([]any)
+	perExchange := observation.gate != nil && assertion.eachExchange()
+	if perExchange && actual == nil {
+		items, ok = []any{}, true
+	}
 	if !ok {
 		result.Status = VerdictFailed
 		result.Reason = "expected_array"
 		return result
 	}
-	if len(items)*len(assertion.Each) > 4096 {
+	count := len(items)
+	if perExchange {
+		count = max(count, len(observation.gate.blocked))
+	}
+	if count*len(assertion.Each) > 4096 {
 		result.Reason = "collection_evaluation_limit"
 		return result
 	}
@@ -83,10 +91,15 @@ func evaluateEach(assertion Assertion, observation Observation, result Assertion
 	if assertion.EachMode == "any" {
 		result.Status = VerdictFailed
 	}
-	for index, item := range items {
+	for index := range count {
 		itemStatus := VerdictPassed
 		for _, child := range assertion.Each {
-			entry := evaluateScoped(child, observation, item)
+			var entry AssertionResult
+			if perExchange && index < len(observation.gate.blocked) && observation.gate.blocked[index] {
+				entry = AssertionResult{ID: child.ID, Status: VerdictIndeterminate, Reason: "evidence_unavailable"}
+			} else {
+				entry = evaluateScoped(child, observation, items[index])
+			}
 			entry.ID = fmt.Sprintf("%s[%d].%s", assertion.ID, index, entry.ID)
 			result.Children = append(result.Children, entry)
 			itemStatus = combineAll(itemStatus, entry.Status)

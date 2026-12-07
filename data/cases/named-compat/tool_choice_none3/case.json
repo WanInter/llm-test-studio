@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "id": "96d17762-fda7-5f2f-81ba-19d8619aaf6f",
-  "key": "named_compat.tool_choice_none3",
+  "id": "b9e19578-0cea-5d20-9e0b-3b85095240f1",
+  "key": "kimi31.named_compat.tool_choice_none3",
   "name": "tool_choice_none3",
   "description": "显式 tool_choice=none。同时声明读写两种工具并要求两次调用；如果工具不可调用，则根据提示计算 19+23 并返回 42。检查两种工具均未调用。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create。",
-  "dimension": "tools",
+  "dimension": "kimi.contract",
   "enabled": true,
   "default": false,
   "severity": "normal",
@@ -167,7 +167,8 @@
             }
           ]
         }
-      ]
+      ],
+      "evidence_gate": "exchange"
     }
   }
 }

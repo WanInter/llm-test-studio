@@ -1,16 +1,17 @@
 {
   "schema_version": 3,
-  "id": "425702cb-ab3b-549b-8198-720a4f8d5dd3",
-  "key": "named_compat.image_cont_base64",
+  "id": "d13180cc-de42-4282-876e-61c2cbdc88c4",
+  "key": "kimi31.named_compat.image_cont_base64",
   "name": "image_cont_base64",
-  "description": "OpenAI Chat 标准图像输入：image_url.url 为 PNG Base64 Data URI。使用内置合成白底红色方块，无外部素材；选择支持 Chat 视觉输入的模型。通过条件为 HTTP 200、正常结束且答案为 red（忽略大小写）。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create。",
-  "dimension": "multimodal",
+  "description": "渠道必测：以 image_url.url 原样发送内置 PNG Base64 data URL。HTTP 200、正常结束且正确识别中央方块颜色才通过；颜色词忽略大小写。",
+  "dimension": "channel.media",
   "enabled": true,
   "default": false,
   "severity": "normal",
   "execution_mode": "automatic",
   "definitions": {
     "openai-chat": {
+      "evidence_gate": "exchange",
       "inputs": {},
       "request": {
         "body": {
@@ -35,6 +36,14 @@
       },
       "assertions": [
         {
+          "id": "request_media_shape",
+          "source": "request",
+          "pointer": "/messages/0/content/0/image_url/url",
+          "operator": "regex",
+          "value": "^data:image/png;base64,(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{4}|[A-Za-z0-9+/]{2}[AEIMQUYcgkosw048]=|[A-Za-z0-9+/][AQgw]==)$",
+          "failure_status": "indeterminate"
+        },
+        {
           "id": "http_status",
           "source": "http.status",
           "operator": "equals",
@@ -46,6 +55,13 @@
           "operator": "equals",
           "value": "stop",
           "pointer": "/choices/0/finish_reason"
+        },
+        {
+          "id": "content_type",
+          "source": "response",
+          "pointer": "/choices/0/message/content",
+          "operator": "type",
+          "value": "string"
         },
         {
           "id": "answer",

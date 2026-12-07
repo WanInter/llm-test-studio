@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "id": "ff885e23-1b58-52bf-bbb9-c0882a95e3b3",
-  "key": "named_compat.tool_calling4",
+  "id": "8408bbcb-b04d-51f1-bcca-5f5b8f0dd390",
+  "key": "kimi31.named_compat.tool_calling4",
   "name": "tool_calling4",
   "description": "显式开启 parallel_tool_calls，在单轮请求两个独立调用，分别验证 record_label(label=\"cobalt\") 与 lookup_label(label=\"indigo\") 且调用 ID 不同。不限定返回顺序，不验证实际并发执行，也不将允许并行解读为保证每次返回两个调用。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create；https://developers.openai.com/api/docs/guides/function-calling。",
-  "dimension": "tools",
+  "dimension": "kimi.contract",
   "enabled": true,
   "default": false,
   "severity": "normal",
@@ -239,7 +239,8 @@
             "pointer": "/choices/0/message/tool_calls/0/id"
           }
         }
-      ]
+      ],
+      "evidence_gate": "exchange"
     }
   }
 }
