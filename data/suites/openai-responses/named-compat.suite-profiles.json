@@ -6,7 +6,7 @@
       "directory": "named-compat-responses",
       "schema_version": 1,
       "key": "openai-responses.named-compat.responses",
-      "name": "接口兼容性 · Responses 专项",
+      "name": "Kimi-Waninter-接口兼容性 · Responses 专项",
       "protocol": "openai-responses",
       "description": "后台响应流至终态、显式压缩和命名空间工具。需要支持对应能力的 Responses 模型。",
       "cases": [

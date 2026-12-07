@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "key": "openai-chat.named-compat.metadata",
-  "name": "接口兼容性 · 标识与网关扩展",
+  "name": "Kimi-Waninter-接口兼容性 · 标识与网关扩展",
   "protocol": "openai-chat",
   "description": "区分可选响应元数据与网关请求扩展。",
   "cases": [

@@ -6,7 +6,7 @@
       "directory": "named-compat-basic",
       "schema_version": 1,
       "key": "openai-chat.named-compat.basic",
-      "name": "接口兼容性 · 基础对话与流式",
+      "name": "Kimi-Waninter-接口兼容性 · 基础对话与流式",
       "protocol": "openai-chat",
       "description": "短请求：消息形状、上下文回放和 SSE 帧级证据。",
       "cases": [
@@ -38,7 +38,7 @@
       "directory": "named-compat-structured",
       "schema_version": 1,
       "key": "openai-chat.named-compat.structured",
-      "name": "接口兼容性 · 结构化输出",
+      "name": "Kimi-Waninter-接口兼容性 · 结构化输出",
       "protocol": "openai-chat",
       "description": "JSON 对象和 Schema，包含显式严格模式正例及对应反例。",
       "cases": [
@@ -64,7 +64,7 @@
       "directory": "named-compat-tools",
       "schema_version": 1,
       "key": "openai-chat.named-compat.tools",
-      "name": "接口兼容性 · 工具调用",
+      "name": "Kimi-Waninter-接口兼容性 · 工具调用",
       "protocol": "openai-chat",
       "description": "检查工具选择、实参及流式拼接；最后一项需要支持 reasoning_content 回放的模型。",
       "cases": [
@@ -117,7 +117,7 @@
       "directory": "named-compat-media",
       "schema_version": 1,
       "key": "openai-chat.named-compat.media",
-      "name": "接口兼容性 · 多模态与 OCR",
+      "name": "Kimi-Waninter-接口兼容性 · 多模态与 OCR",
       "protocol": "openai-chat",
       "description": "按素材内容核对输出。音频 URL 和视频需要兼容相应扩展的模型及外部媒体访问能力。",
       "cases": [
@@ -210,7 +210,7 @@
       "directory": "named-compat-parameters",
       "schema_version": 1,
       "key": "openai-chat.named-compat.parameters",
-      "name": "接口兼容性 · 生成参数与输出预算",
+      "name": "Kimi-Waninter-接口兼容性 · 生成参数与输出预算",
       "protocol": "openai-chat",
       "description": "含模型专属上限、分词器以及网关采样扩展；按运行模型调整输入。",
       "cases": [
@@ -329,7 +329,7 @@
       "directory": "named-compat-cache",
       "schema_version": 1,
       "key": "openai-chat.named-compat.cache",
-      "name": "接口兼容性 · 提示缓存",
+      "name": "Kimi-Waninter-接口兼容性 · 提示缓存",
       "protocol": "openai-chat",
       "description": "独立缓存专项；区分参数接纳、缓存用量与复用命中。长输入、多次请求会增加用量。",
       "cases": [
@@ -365,7 +365,7 @@
       "directory": "named-compat-metadata",
       "schema_version": 1,
       "key": "openai-chat.named-compat.metadata",
-      "name": "接口兼容性 · 标识与网关扩展",
+      "name": "Kimi-Waninter-接口兼容性 · 标识与网关扩展",
       "protocol": "openai-chat",
       "description": "区分可选响应元数据与网关请求扩展。",
       "cases": [

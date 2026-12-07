@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "key": "openai-chat.named-compat.tools",
-  "name": "接口兼容性 · 工具调用",
+  "name": "Kimi-Waninter-接口兼容性 · 工具调用",
   "protocol": "openai-chat",
   "description": "检查工具选择、实参及流式拼接；最后一项需要支持 reasoning_content 回放的模型。",
   "cases": [
