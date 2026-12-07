@@ -8,6 +8,7 @@ import { parseDatabaseRecoveryResult, type DatabaseRecoveryResult } from "./data
 import { DesktopDataError } from "@/app/data-error"
 import { parseDesktopUpdate, UNAVAILABLE_UPDATE, type DesktopUpdateClient } from "@/features/updates/data"
 import { parseReportComparison, type ReportComparison } from "@/features/reports/report-comparison-data"
+import { DEFAULT_REPORT_WATERMARK } from "@/features/reports/report-watermark"
 import {
   emptyCaseMatrix, parseCaseMatrix, parseCaseMatrixExport, type CaseMatrixRequest,
   type ReadCaseMatrix, type ReadCaseMatrixExport, type SaveCaseMatrixJSON,
@@ -509,7 +510,8 @@ export function createFixtureClient(
 			if (!summary) throw new DesktopClientError("invalid_identifier")
 			const detail = fixtureReportDetail(summary)
 			const mediaTypes: Record<ReportExportFormat, string> = { json: "application/json", html: "text/html; charset=utf-8", png: "image/png", pdf: "application/pdf" }
-			const payload = format === "json" ? JSON.stringify({ watermark: watermark.trim() || "rhzs", ...detail }, null, 2) : `LLM Test Studio ${format.toUpperCase()} report ${reportId} watermark ${watermark.trim() || "rhzs"}`
+			const label = watermark.trim() || DEFAULT_REPORT_WATERMARK
+			const payload = format === "json" ? JSON.stringify({ watermark: label, ...detail }, null, 2) : `LLM Test Studio ${format.toUpperCase()} report ${reportId} watermark ${label}`
 			return { filename: `llm-test-studio-report-${reportId}.${format}`, media_type: mediaTypes[format], data_base64: bytesToBase64(new TextEncoder().encode(payload)) }
 		},
 		async saveReportExport() {

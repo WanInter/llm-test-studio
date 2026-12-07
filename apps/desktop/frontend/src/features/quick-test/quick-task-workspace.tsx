@@ -32,7 +32,6 @@ import {
   AutocompleteList,
 } from "@/components/ui/autocomplete"
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Empty, EmptyDescription, EmptyTitle } from "@/components/ui/empty"
 import { FieldGroup } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -40,7 +39,6 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/in
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { Spinner } from "@/components/ui/spinner"
-import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import type { CatalogProtocol, CatalogSnapshot, CatalogSuite, SaveQuickTestTargetCommand, SavedQuickTestTarget } from "@/features/catalog/data"
 import { DEFAULT_CASE_CONCURRENCY, isRunActive, type WorkspaceSnapshot } from "@/features/runs/data"
@@ -49,6 +47,8 @@ import type { ReportSnapshot } from "@/features/reports/data"
 import type { QuickPerformanceConnection } from "./quick-performance-sheet"
 import { RetainedWorkspace } from "@/features/shell/retained-workspace"
 import { createTaskDraft, quickTaskCommand, restoreTaskDraft, type TaskDraft } from "./task-draft"
+import { taskInputDefaults } from "./task-input-defaults"
+import { TaskInputEditor } from "./task-input-editor"
 import { QuickTestField } from "./quick-test-field"
 import { PlanOptionPreview, SuiteOptionPreview } from "./task-option-preview"
 import { PROTOCOL_LABELS, PROTOCOLS } from "@/features/catalog/protocols"
@@ -321,6 +321,7 @@ function QuickTaskContent({
   const currentTasks = catalog.suites.filter(item => item.protocol === protocol)
   const casesByID = useMemo(() => new Map(catalog.test_cases.map(item => [item.id, item])), [catalog.test_cases])
   const task = currentTasks.find((item) => item.id === draft.task?.id) ?? draft.task ?? currentTasks[0]
+  const inputDefaults = task ? taskInputDefaults(task, casesByID) : undefined
   const hasFileInputs = task?.inputs.some(input => input.type === "file") ?? false
   const fileCoordinator = {
     begin: () => {
@@ -1112,7 +1113,7 @@ function QuickTaskContent({
                       </TaskField>
                       {(task?.inputs ?? []).map((input) => (
                         <TaskField
-                          key={input.type === "file" ? `${taskKey(task!)}:${input.key}:${form.source_run_id ?? ""}` : input.key}
+                          key={`${taskKey(task!)}:${input.key}:${form.source_run_id ?? ""}`}
                           id={`input.${input.key}`}
                           label={input.label}
                           error={errors[`input.${input.key}`]}
@@ -1122,45 +1123,17 @@ function QuickTaskContent({
                             <LocalFileInput id={`quick-task-input.${input.key}`} definition={input.file}
                               actions={actions} coordinator={fileCoordinator} importing={fileImporting}
                               disabled={busy} invalid={!!errors[`input.${input.key}`]} />
-                          ) : input.type === "boolean" ? (
-                            <Checkbox
-                              id={`quick-task-input.${input.key}`}
-                              checked={form.inputs[input.key] === true}
-                              aria-invalid={!!errors[`input.${input.key}`] || undefined}
-                              aria-describedby={errors[`input.${input.key}`] ? `quick-task-input.${input.key}-error` : undefined}
-                              onCheckedChange={(checked) =>
-                                update({
-                                  ...form,
-                                  inputs: { ...form.inputs, [input.key]: checked === true },
-                                })
-                              }
-                            />
-                          ) : (input.type === "number" || input.type === "integer") ? (
-                            <Input
-                              id={`quick-task-input.${input.key}`}
-                              type="number"
-                              step="any"
-                              value={String(form.inputs[input.key] ?? "")}
-                              aria-invalid={!!errors[`input.${input.key}`] || undefined}
-                              aria-describedby={errors[`input.${input.key}`] ? `quick-task-input.${input.key}-error` : undefined}
-                              onChange={(event) =>
-                                update({
-                                  ...form,
-                                  inputs: { ...form.inputs, [input.key]: event.target.value },
-                                })
-                              }
-                            />
                           ) : (
-                            <Textarea
+                            <TaskInputEditor
                               id={`quick-task-input.${input.key}`}
-                              value={String(form.inputs[input.key] ?? "")}
-                              className="min-h-24"
-                              aria-invalid={!!errors[`input.${input.key}`] || undefined}
-                              aria-describedby={errors[`input.${input.key}`] ? `quick-task-input.${input.key}-error` : undefined}
-                              onChange={(event) =>
+                              type={input.type}
+                              value={form.inputs[input.key]}
+                              fallback={inputDefaults?.get(input.key)}
+                              invalid={!!errors[`input.${input.key}`]}
+                              onChange={(value) =>
                                 update({
                                   ...form,
-                                  inputs: { ...form.inputs, [input.key]: event.target.value },
+                                  inputs: { ...form.inputs, [input.key]: value },
                                 })
                               }
                             />

@@ -12,6 +12,7 @@ import { exportVisualReport as defaultVisualExport, type VisualReportFormat } fr
 import { blobToBase64 } from "./report-export-encoding"
 import { copyReportPNGToClipboard } from "./report-clipboard"
 import { ReportExportControls } from "./report-export-controls"
+import { DEFAULT_REPORT_WATERMARK } from "./report-watermark"
 import { ReportExportWatermark } from "./report-export-decoration"
 import { HTMLRequestEvidence } from "./html-request-evidence"
 import { publicDesktopOperationErrorMessage } from "@/app/desktop-client"
@@ -32,7 +33,7 @@ export function useComparisonReport({ comparison, snapshot, getDetail, saveRepor
   const [retry, setRetry] = useState(0)
   const [exporting, setExporting] = useState<VisualReportFormat | "json" | "copy" | "">("")
   const [exportError, setExportError] = useState("")
-  const [watermark, setWatermark] = useState("rhzs")
+  const [watermark, setWatermark] = useState(DEFAULT_REPORT_WATERMARK)
   const [exportDocument, setExportDocument] = useState<{
     comparison: ComparisonSummary; channels: ComparisonChannelResult[]; loaded: ChannelReports;
     reports: Map<string, ReportSnapshot["reports"][number]>; watermark: string

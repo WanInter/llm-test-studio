@@ -277,7 +277,7 @@ describe("channel comparison reports", () => {
     const html = exportedDocuments[0]
     expect(html).toHaveTextContent("Case 59")
     expect(Array.from(html.querySelectorAll("thead th"), header => header.textContent)).toEqual(["用例名称", "渠道 A", "渠道 B"])
-    expect(html).toHaveTextContent("rhzs")
+    expect(html).toHaveTextContent("Waninter")
     expect(html.querySelector("time")).toBeNull()
     expect(html).toHaveTextContent("必过通过")
     expect(html.querySelector("[data-report-request-evidence]")).toHaveTextContent("渠道 A")
@@ -341,7 +341,7 @@ describe("channel comparison reports", () => {
     mount(data, { getDetail: reader, saveReportExport: save })
     const inspector = screen.getByRole("complementary", { name: "报告详情" })
     const watermark = within(inspector).getByRole("textbox", { name: "导出水印" })
-    expect(watermark).toHaveValue("rhzs")
+    expect(watermark).toHaveValue("Waninter")
     expect(reader).not.toHaveBeenCalled()
     await user.click(within(inspector).getByRole("button", { name: "JSON" }))
     await waitFor(() => expect(reader).toHaveBeenCalledTimes(2))

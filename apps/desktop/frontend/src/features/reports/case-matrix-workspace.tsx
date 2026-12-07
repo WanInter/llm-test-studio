@@ -29,6 +29,7 @@ import type { ReportDetail, ReportExportFormat } from "./data"
 import { ExecutionDetails } from "./entry-case-table"
 import { copyReportPNGToClipboard } from "./report-clipboard"
 import { ReportExportPopover } from "./report-export-controls"
+import { DEFAULT_REPORT_WATERMARK } from "./report-watermark"
 import { blobToBase64 } from "./report-export-encoding"
 import { formatReportTimestamp } from "./report-timestamp"
 import "./case-matrix-workspace.css"
@@ -125,7 +126,7 @@ export function CaseMatrixWorkspace({
   const [search, setSearch] = useState("")
   const [composing, setComposing] = useState(false)
   const [exportState, setExportState] = useState<MatrixExportState>({ status: "idle" })
-  const [watermark, setWatermark] = useState("rhzs")
+  const [watermark, setWatermark] = useState(DEFAULT_REPORT_WATERMARK)
   const [selection, setSelection] = useState<Selection | null>(null)
   const [hoveredColumn, setHoveredColumn] = useState<string>()
   const [historyPage, setHistoryPage] = useState(0)

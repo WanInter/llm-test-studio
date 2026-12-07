@@ -89,8 +89,8 @@ function setup(
   const onOpenReport = vi.fn()
   const onJobChange = vi.fn()
   const onOpenExecution = vi.fn()
-  function Harness({ currentReports = reports, currentWorkspace = workspace, visible = true }: {
-    currentReports?: typeof reports; currentWorkspace?: typeof workspace; visible?: boolean
+  function Harness({ currentReports = reports, currentWorkspace = workspace, currentCatalog = catalog, visible = true }: {
+    currentReports?: typeof reports; currentWorkspace?: typeof workspace; currentCatalog?: typeof catalog; visible?: boolean
   }) {
     const [draft, setDraft] = useState<TaskDraft>(initial)
     const [runID, setRunID] = useState("")
@@ -99,8 +99,8 @@ function setup(
     return (
       <QuickTaskWorkspace
         catalog={{
-          ...catalog,
-          suites: catalog.suites.length ? [selectedTask, catalog.suites[1]] : [],
+          ...currentCatalog,
+          suites: currentCatalog.suites.length ? [selectedTask, currentCatalog.suites[1]] : [],
         }}
         workspace={currentWorkspace}
         reports={currentReports}
@@ -134,10 +134,85 @@ function setup(
   const setVisible = (visible: boolean) => view.rerender(
     <I18nextProvider i18n={createAppI18n("zh-CN")}><Harness visible={visible} /></I18nextProvider>,
   )
-  return { ...actions, onSaveChannel, onOpenReport, onJobChange, onOpenExecution, updateReports, updateWorkspace, setVisible }
+  const updateCatalog = (currentCatalog: typeof catalog) => view.rerender(
+    <I18nextProvider i18n={createAppI18n("zh-CN")}><Harness currentCatalog={currentCatalog} /></I18nextProvider>,
+  )
+  return { ...actions, onSaveChannel, onOpenReport, onJobChange, onOpenExecution, updateReports, updateWorkspace, updateCatalog, setVisible }
 }
 
 describe("Suite quick task workspace", () => {
+  it("displays all ten real named compatibility defaults without sending untouched Case values", async () => {
+    const user = userEvent.setup()
+    const suite = BUILTIN_CATALOG.suites.find(item => item.key === "openai-chat.named-compat.full")!
+    const other = FIXTURE_CATALOG.suites[1]
+    const catalog = { ...BUILTIN_CATALOG, suites: [suite, other] }
+    const actions = setup({ ...createTaskDraft(other), model: "compat-model", base_url: "https://gateway.example.test", api_key: "fixture-key" },
+      undefined, undefined, catalog, undefined, suite)
+    const choose = async (task: CatalogSuite) => {
+      await user.click(screen.getByRole("combobox", { name: "测试任务" }))
+      await user.click(screen.getByRole("option", { name: `${task.name} · ${task.case_count} 个用例` }))
+    }
+    await choose(suite)
+    expect(suite.inputs).toHaveLength(10)
+    for (const input of suite.inputs) {
+      expect(input.default).toBeUndefined()
+      expect(input.bindings).toHaveLength(1)
+      const binding = input.bindings[0]
+      const spec = BUILTIN_CATALOG.test_cases.find(testCase => testCase.id === binding.case_id)!.definitions[suite.protocol]!
+      const expected = (spec.inputs as Record<string, { default: unknown }>)[binding.input].default
+      expect(expected).toBeDefined()
+      expect(screen.getByLabelText(input.label)).toHaveValue(typeof expected === "string" || typeof expected === "number" ? expected : JSON.stringify(expected))
+    }
+    const start = screen.getByRole("button", { name: "开启功能测试" })
+    await user.click(start)
+    expect(actions.launchJob).toHaveBeenLastCalledWith(quickTaskLaunch(expect.objectContaining({ suite_id: suite.id, inputs: {} })))
+
+    const audio = screen.getByLabelText<HTMLTextAreaElement>("audio_base64")
+    const fullAudio = audio.value
+    expect(fullAudio.length).toBeGreaterThan(40_000)
+    audio.select()
+    expect(audio.selectionEnd - audio.selectionStart).toBe(fullAudio.length)
+    fireEvent.change(audio, { target: { value: "SUQz" } })
+    fireEvent.change(screen.getByLabelText("max_tokens_limit"), { target: { value: "8192" } })
+    fireEvent.change(screen.getByLabelText("logit_bias"), { target: { value: '{"22":-1}' } })
+    await user.click(start)
+    expect(actions.launchJob).toHaveBeenLastCalledWith(quickTaskLaunch(expect.objectContaining({
+      suite_id: suite.id, inputs: { audio_base64: "SUQz", max_tokens_limit: 8192, logit_bias: { "22": -1 } },
+    })))
+
+    await user.clear(audio)
+    expect(audio).toHaveValue("")
+    await user.click(start)
+    expect(audio).toHaveValue(fullAudio)
+    expect(actions.launchJob).toHaveBeenLastCalledWith(quickTaskLaunch(expect.objectContaining({
+      inputs: { max_tokens_limit: 8192, logit_bias: { "22": -1 } },
+    })))
+    await choose(other)
+    expect(screen.queryByLabelText("audio_base64")).not.toBeInTheDocument()
+    await choose(suite)
+    expect(screen.getByLabelText("max_tokens_limit")).toHaveValue(16384)
+  })
+
+  it("fills only untouched fields when real definitions load after history restoration", async () => {
+    const user = userEvent.setup()
+    const suite = BUILTIN_CATALOG.suites.find(item => item.key === "openai-chat.named-compat.full")!
+    const run = { ...FIXTURE_WORKSPACE.runs[0], source: "quick_task" as const, plan_name: "Prior compatibility run" }
+    const catalog = { ...BUILTIN_CATALOG, suites: [suite, FIXTURE_CATALOG.suites[1]] }
+    const actions = setup(createTaskDraft(suite), undefined, { ...FIXTURE_WORKSPACE, runs: [run] },
+      { ...catalog, test_cases: [] }, undefined, suite)
+    actions.getQuickTask.mockResolvedValue({ schema_version: 1, run_id: run.id, suite, model: "prior-model", base_url: "https://gateway.example.test",
+      seed: 1, request_timeout_seconds: 60, case_concurrency: 4, inputs: { reasoning_effort: "high" } })
+    await user.click(screen.getByRole("button", { name: "更多操作 Prior compatibility run" }))
+    await user.click(screen.getByRole("menuitem", { name: "填入并编辑" }))
+    expect(screen.getByLabelText("reasoning_effort")).toHaveValue("high")
+    expect(screen.getByLabelText("prompt_cache_key")).toHaveValue("")
+    fireEvent.change(screen.getByLabelText("audio_url"), { target: { value: "https://edited.example.test/audio.wav" } })
+    actions.updateCatalog(catalog)
+    expect(screen.getByLabelText("reasoning_effort")).toHaveValue("high")
+    expect(screen.getByLabelText("audio_url")).toHaveValue("https://edited.example.test/audio.wav")
+    expect(screen.getByLabelText("prompt_cache_key")).toHaveValue("named-compat-keyed-replay")
+  })
+
   it("shows the hovered Suite's case names in order while retaining the selected task", async () => {
     const user = userEvent.setup()
     const [suite, selected] = FIXTURE_CATALOG.suites

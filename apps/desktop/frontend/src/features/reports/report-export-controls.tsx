@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import type { ReportExportFormat } from "./data"
+import { DEFAULT_REPORT_WATERMARK } from "./report-watermark"
 
 const reportExportFormats = ["json", "html", "png", "pdf"] as const
 
@@ -31,7 +32,7 @@ export function ReportExportControls({
     <div className="grid grid-cols-2 gap-2 px-4 py-3" aria-label={t("inspector.exportAria")}>
       <Field className="col-span-2 block space-y-1">
         <FieldLabel htmlFor={watermarkID}>{t("inspector.watermark")}</FieldLabel>
-        <Input id={watermarkID} value={watermark} maxLength={64} disabled={Boolean(exporting)} onChange={event => onWatermarkChange(event.target.value)} placeholder="rhzs" />
+        <Input id={watermarkID} value={watermark} maxLength={64} disabled={Boolean(exporting)} onChange={event => onWatermarkChange(event.target.value)} placeholder={DEFAULT_REPORT_WATERMARK} />
       </Field>
       {formats.map(format => <Button key={format} variant="outline" size="sm" disabled={disabled || Boolean(exporting)} onClick={() => void onExport(format)}>{exporting === format ? t("inspector.generating") : format.toUpperCase()}</Button>)}
       {onCopyPNG ? <Button className="col-span-2" variant="outline" size="sm" disabled={disabled || Boolean(exporting)} onClick={() => void onCopyPNG()}>{t(exporting === "copy" ? "inspector.copying" : "inspector.copyPng")}</Button> : null}

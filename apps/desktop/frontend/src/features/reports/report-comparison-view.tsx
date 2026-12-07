@@ -18,6 +18,7 @@ import { blobToBase64 } from "./report-export-encoding"
 import { copyReportPNGToClipboard } from "./report-clipboard"
 import { ReportExportPopover } from "./report-export-controls"
 import { ReportExportWatermark } from "./report-export-decoration"
+import { DEFAULT_REPORT_WATERMARK } from "./report-watermark"
 import { htmlCaseEvidenceID } from "./html-case-evidence-id"
 import { CaseEvidenceLink, HTMLRequestEvidence } from "./html-request-evidence"
 import { CaseSeverityBadge } from "./case-severity-badge"
@@ -45,7 +46,7 @@ export function ReportComparisonView({ reportIDs, compareReports, saveReportExpo
   const [expandedRow, setExpandedRow] = useState({ comparison: "", row: "" })
   const [state, setState] = useState<{ key: string; data?: ReportComparison; error?: boolean }>({ key: "" })
   const [exporting, setExporting] = useState<ReportExportFormat | "copy" | "">("")
-  const [watermark, setWatermark] = useState("rhzs")
+  const [watermark, setWatermark] = useState(DEFAULT_REPORT_WATERMARK)
   const [exportError, setExportError] = useState("")
   const [exportData, setExportData] = useState<{ comparison: ReportComparison; width: number } | null>(null)
   const workspace = useRef<HTMLDivElement>(null)

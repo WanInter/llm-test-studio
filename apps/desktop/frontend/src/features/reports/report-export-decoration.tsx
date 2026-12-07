@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
+import { DEFAULT_REPORT_WATERMARK } from "./report-watermark"
 
 export function ReportExportHeader({ title, children }: { title: string; children: ReactNode }) {
   return <header className="px-4 py-3">
@@ -9,7 +10,7 @@ export function ReportExportHeader({ title, children }: { title: string; childre
 }
 
 export function ReportExportWatermark({ watermark, className }: { watermark: string; className?: string }) {
-  const label = watermark.trim() || "rhzs"
+  const label = watermark.trim() || DEFAULT_REPORT_WATERMARK
   return <div
     aria-hidden="true"
     data-report-watermark

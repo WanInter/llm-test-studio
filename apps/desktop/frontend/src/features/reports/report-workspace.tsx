@@ -43,6 +43,7 @@ import { ReportComparisonView } from "./report-comparison-view"
 import type { ReadCaseMatrix, ReadCaseMatrixExport, SaveCaseMatrixJSON } from "./case-matrix-data"
 import { ComparisonReportInspector } from "./comparison-report-inspector"
 import { ReportExportControls } from "./report-export-controls"
+import { DEFAULT_REPORT_WATERMARK } from "./report-watermark"
 import { ReportExportHeader, ReportExportWatermark } from "./report-export-decoration"
 import { HTMLRequestEvidence } from "./html-request-evidence"
 import { channelVerdict, comparisonTargetLabel, reportFilterValues, reportListItems } from "./report-list-items"
@@ -140,7 +141,7 @@ export function ReportWorkspace({ snapshot, reportListStatus, comparisons = EMPT
   }, [])
   const sectionVisibility = useMemo(() => ({ expanded: expandedSections, setExpanded: setSectionExpanded }), [expandedSections, setSectionExpanded])
   const [exportError, setExportError] = useState("")
-  const [watermark, setWatermark] = useState("rhzs")
+  const [watermark, setWatermark] = useState(DEFAULT_REPORT_WATERMARK)
   const [exportDocument, setExportDocument] = useState<{
     report: ReportSummary
     detail: ReportDetail

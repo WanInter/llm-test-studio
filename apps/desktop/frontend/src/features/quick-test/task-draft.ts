@@ -131,7 +131,7 @@ export function encodeTaskDraft(draft: TaskDraft): string {
     channel_id: draft.channel_id,
     // Draft storage uses milliseconds, like persisted run snapshots.
     inputs: Object.fromEntries((draft.task?.inputs ?? []).filter(input => input.type !== "file")
-      .map(input => [input.key, draft.inputs[input.key]])), seed: draft.seed, request_timeout_ms: Math.round(draft.request_timeout_seconds * 1000),
+      .map(input => [input.key, draft.inputs[input.key] ?? ""])), seed: draft.seed, request_timeout_ms: Math.round(draft.request_timeout_seconds * 1000),
     ...(draft.credential_run_id && baseURL ? { credential_run_id: draft.credential_run_id } : {}),
     ...(draft.source_run_id ? { source_run_id: draft.source_run_id } : {}),
   })
@@ -155,19 +155,13 @@ export function decodeTaskDraft(raw: string | null): TaskDraft | null {
       return null
     if (!Number.isSafeInteger(value.seed) || (value.seed as number) < 0 || !Number.isSafeInteger(value.request_timeout_ms) || (value.request_timeout_ms as number) < 1) return null
     const task = value.task === null ? null : parseSuite(value.task)
-    if (
-      !record(value.inputs) ||
-      Object.keys(value.inputs).length !== (task?.inputs.filter(input => input.type !== "file").length ?? 0)
-    )
-      return null
+    const fields = task?.inputs.filter(input => input.type !== "file") ?? []
+    if (!record(value.inputs) || Object.keys(value.inputs).length !== fields.length) return null
     const inputs: TaskDraft["inputs"] = {}
-    for (const input of task?.inputs ?? []) {
-      if (input.type === "file") {
-        if (Object.hasOwn(value.inputs, input.key)) return null
-        continue
-      }
+    for (const input of fields) {
+      if (!Object.hasOwn(value.inputs, input.key)) return null
       const item = value.inputs[input.key]
-      if (typeof item !== (input.type === "boolean" ? "boolean" : "string")) return null
+      if (input.type === "boolean" ? item !== "" && typeof item !== "boolean" : typeof item !== "string") return null
       inputs[input.key] = item as string | boolean
     }
     return {

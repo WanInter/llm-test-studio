@@ -595,9 +595,9 @@ describe("ReportWorkspace", () => {
     expect(screen.queryByRole("table", { name: "请求级结果" })).not.toBeInTheDocument()
 
     const watermark = screen.getByRole("textbox", { name: "导出水印" })
-    expect(watermark).toHaveValue("rhzs")
+    expect(watermark).toHaveValue("Waninter")
     await user.click(screen.getByRole("button", { name: "JSON" }))
-    expect(exportReport).toHaveBeenCalledWith(quickID, "json", "rhzs", "zh-CN")
+    expect(exportReport).toHaveBeenCalledWith(quickID, "json", "Waninter", "zh-CN")
     await waitFor(() => expect(saveReportExport).toHaveBeenCalledWith(`llm-test-studio-report-${quickID}.json`, "application/json", "e30=", "zh-CN"))
     await user.clear(watermark)
     await user.type(watermark, "team-alpha")

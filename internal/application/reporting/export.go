@@ -30,7 +30,7 @@ const (
 	ExportHTML         ExportFormat = "html"
 	ExportPNG          ExportFormat = "png"
 	ExportPDF          ExportFormat = "pdf"
-	DefaultWatermark                = "rhzs"
+	DefaultWatermark                = "Waninter"
 	MaxWatermarkLength              = 64
 )
 
