@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "key": "openai-chat.named-compat.media",
+  "name": "接口兼容性 · 多模态与 OCR",
+  "protocol": "openai-chat",
+  "description": "按素材内容核对输出。音频 URL 和视频需要兼容相应扩展的模型及外部媒体访问能力。",
+  "cases": [
+    {
+      "case_id": "91ea843d-200f-5e0c-9540-54c7ae4f092b"
+    },
+    {
+      "case_id": "4e257383-0f1b-5c03-8b11-ff3b3eb2402f"
+    },
+    {
+      "case_id": "425702cb-ab3b-549b-8198-720a4f8d5dd3"
+    },
+    {
+      "case_id": "0283d597-09f8-5b07-9a56-a77bbd6a9c13"
+    },
+    {
+      "case_id": "e87e97db-6775-5802-9170-75b5eda4e725"
+    },
+    {
+      "case_id": "1df148b5-4491-5581-b78b-21f4aad597ad"
+    },
+    {
+      "case_id": "996f5512-0c01-5edd-ac79-615792681077"
+    }
+  ],
+  "inputs": [
+    {
+      "key": "audio_base64",
+      "label": "audio_base64",
+      "type": "string",
+      "description": "可覆盖为同一段语音的完整单行 MP3 Base64；不能带 data: 前缀。",
+      "bindings": [
+        {
+          "case_id": "91ea843d-200f-5e0c-9540-54c7ae4f092b",
+          "input": "audio_base64"
+        }
+      ]
+    },
+    {
+      "key": "audio_url",
+      "label": "audio_url",
+      "type": "string",
+      "description": "可覆盖为供应商可直接获取的同一段 WAV 的 HTTPS 直链。",
+      "bindings": [
+        {
+          "case_id": "4e257383-0f1b-5c03-8b11-ff3b3eb2402f",
+          "input": "audio_url"
+        }
+      ]
+    },
+    {
+      "key": "image_url",
+      "label": "image_url",
+      "type": "string",
+      "description": "可覆盖为供应商可直接获取、中央显示数字 7 的 HTTPS PNG 直链。",
+      "bindings": [
+        {
+          "case_id": "0283d597-09f8-5b07-9a56-a77bbd6a9c13",
+          "input": "image_url"
+        }
+      ]
+    },
+    {
+      "key": "video_data_url",
+      "label": "video_data_url",
+      "type": "string",
+      "description": "可覆盖为依次显示 3、7、4 的 MP4 Base64 Data URI，包含 data:video/mp4;base64, 前缀。",
+      "bindings": [
+        {
+          "case_id": "1df148b5-4491-5581-b78b-21f4aad597ad",
+          "input": "video_data_url"
+        }
+      ]
+    },
+    {
+      "key": "video_url",
+      "label": "video_url",
+      "type": "string",
+      "description": "可覆盖为供应商可直接获取、依次显示 3、7、4 的 HTTPS MP4 直链。",
+      "bindings": [
+        {
+          "case_id": "996f5512-0c01-5edd-ac79-615792681077",
+          "input": "video_url"
+        }
+      ]
+    }
+  ]
+}

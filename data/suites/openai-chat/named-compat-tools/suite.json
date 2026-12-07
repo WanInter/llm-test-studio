@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "key": "openai-chat.named-compat.tools",
+  "name": "接口兼容性 · 工具调用",
+  "protocol": "openai-chat",
+  "description": "检查工具选择、实参及流式拼接；最后一项需要支持 reasoning_content 回放的模型。",
+  "cases": [
+    {
+      "case_id": "b4cfbf65-6b37-57ba-9a40-4dc0fd216cc2"
+    },
+    {
+      "case_id": "9340527d-7639-549c-943d-35bd525dfe0a"
+    },
+    {
+      "case_id": "ea3216c8-7a34-590c-bbdc-e78f773bb6f8"
+    },
+    {
+      "case_id": "ff885e23-1b58-52bf-bbb9-c0882a95e3b3"
+    },
+    {
+      "case_id": "dee3f510-5335-5c3a-9ac0-b91a0752f8c7"
+    },
+    {
+      "case_id": "a30f34de-2bea-5ca5-8b35-9e011f72c468"
+    },
+    {
+      "case_id": "8a45a439-4ac5-504d-b322-46ebf79e736d"
+    },
+    {
+      "case_id": "96d17762-fda7-5f2f-81ba-19d8619aaf6f"
+    },
+    {
+      "case_id": "2cf4d225-5465-5258-b3f8-f6336a483d3f"
+    },
+    {
+      "case_id": "dc3513c3-c94d-5cad-a6c0-edf6f023f002"
+    },
+    {
+      "case_id": "47036a6a-097a-54b8-a8e9-53f28cfd242f"
+    },
+    {
+      "case_id": "697a7ec9-cc94-5172-835f-c749ba1bc3e6"
+    },
+    {
+      "case_id": "161777ce-2527-5710-ba1e-7558a770c16d"
+    },
+    {
+      "case_id": "702ce572-fef5-5d48-95fd-f9ad9b90e910"
+    }
+  ],
+  "inputs": []
+}

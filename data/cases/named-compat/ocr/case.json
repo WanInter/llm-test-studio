@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "id": "e87e97db-6775-5802-9170-75b5eda4e725",
+  "key": "named_compat.ocr",
+  "name": "ocr",
+  "description": "用 OpenAI Chat 的 image_url 输入内置黑字白底 PNG，对单行数字做视觉转写，不调用专用 OCR 端点。582694 是为本用例自定的合成编号，不是原始样本或真实标识。选择支持 Chat 视觉输入的模型；通过条件为 HTTP 200、正常结束且去掉首尾空白后精确返回该编号。不覆盖手写、版面分析或多语言 OCR。 来源（2026-12-07）：https://developers.openai.com/api/docs/guides/images-vision。",
+  "dimension": "multimodal",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "image_url",
+                  "image_url": {
+                    "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAhAAAADBCAIAAAARnx59AAAEaklEQVR42u3cwZXEIAxEQeWftJ0Cvvih7qoIDCPx97TzAMCBcQUACAYAggGAYAAgGAAIBgCCAQCCAYBgACAYAAgGAIIBgGAAIBgAIBgACAYAggGAYAAgGAAIBgCCAQCCAYBgACAYAAgGAIIBgGAAIBgAIBgACAYAggGAYAAgGAAIBgCCAQCCAYBgACAYAAgGAIIBgGAAIBgAIBgACAYAggGAYAAgGAAIBgCCAQCCAYBgACAYAAgGAIIBgGAAIBgAIBgArAvGbJBxDyU/t2M65nVPbcQxBUMwPDGO6ZiCIRiC4YlxTMcUDMEQDE+MYzqmYAiGYHhiHNMxBUMwBMPuOaZjCoZgCIbdc0zHFAzBEAzBcEzHFAzBEAzB8MQ4pmMKhmAIhifGMR1TMARDMDwxjumYgiEYJmb5NzimoS18H0q6KBh2TzAMrWAIhmDYPcEQDL+mYAiG3fOSOqahFQzBsHteUsc0tIIhGHbPS+qYhlYwBMPu2T3HNLSCIRgGwu45pqEVDMEQDLsnGIZWMARDMOyeYAiGX1MwBMPueUkd09AKhmDYPVctGIY27hsEwytm9wTDTfoGwRAMc++q3aShFQzBsHuu2k0aWsEQDLvnqgXD0AqGYNg9Vy0YhlYwBMPuCYZgGFrBEAy7Z/cEw036BsHwitk9wXCTvkEwBMPcu2o3aWgFQzDsnqsWDEMrGLnB+EHJPXjFDK178BeGYNg9wRAMyysYgmH3BEMwBEMwBMPuCYZgGFrBEAy7JxiCYWgFQzDMnGAIhqEVDMEwc4IhGIZWMARDMOyeYBha9yAYgmH3BEMwLK9gCIbdEwzBEAzBEAy7JxiCYWgFQzC8QTufOT3wa9rNOwmGofTE+EjBEAzBMJSeGB/pogRDMATDE+Mj/ZqCIRiCIRjeYr+m3RQMwRAMb7Fg2E3BEAzB8BYLhmAIhmAIhrfYRwqGYAiGofTE+EjBEAzBMJSeGB/pogRDMATDE+Mj/ZqCIRiCIRieOTfpqp1CMATDN7hJu+kUgiEYvkEwBMMpBEMwPHP2XzAMjGAIhmDYfzdpYATDUHpi7L+bdEzBEAxPjM1xk55awRAMwbA5btJVO4VgCIZvcJN20ykEQzB8g2AIhlMIhmB45uy/YBgYwfhwlS3/pyXimP4tT9Kv6ZiCIRh2TzD8mo4pGIJh9wRDMAytYAiG3fNQugdDKxiCIRiCIRiGVjAEQzAEQzAMrWAIhmDYPcEQDMEQDMGwe4Lh13RMwRAMuycYfk3HFAzBsHuCIRiGVjAEw+55KN2DoRWM+mAAIBgACAYAggEAggGAYAAgGAAIBgCCAYBgACAYACAYAAgGAIIBgGAAIBgACAYAggEAggGAYAAgGAAIBgCCAYBgACAYACAYAAgGAIIBgGAAIBgACAYAggEAggGAYAAgGAAIBgCCAYBgACAYACAYAAgGAIIBgGAAIBgACAYAggEAggGAYAAgGAAIBgCCAYBgACAYACAYAAgGAIIBgGAAIBgAhHkBIHL++wTddpkAAAAASUVORK5CYII="
+                  }
+                },
+                {
+                  "type": "text",
+                  "text": "Transcribe the identifier in the image. Return only the digits in their original order."
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http_status",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "operator": "equals",
+          "value": "stop",
+          "pointer": "/choices/0/finish_reason"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "value": "582694",
+          "transform": "trim"
+        }
+      ]
+    }
+  }
+}

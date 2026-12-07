@@ -1,0 +1,148 @@
+{
+  "schema_version": 3,
+  "id": "37d747c6-b7e9-5fa0-a1f3-db49f42f1ea8",
+  "key": "named_compat.multi_turn",
+  "name": "multi_turn",
+  "description": "单请求显式回放两轮 user/assistant 历史，检查最终答复同时使用历史中的两个字面值；不涉及服务器会话状态。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create。",
+  "dimension": "messages",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "The first fixture code is LIMA_704. Please acknowledge."
+            },
+            {
+              "role": "assistant",
+              "content": "Acknowledged."
+            },
+            {
+              "role": "user",
+              "content": "The second fixture code is ORCHID_235. Please acknowledge."
+            },
+            {
+              "role": "assistant",
+              "content": "Acknowledged."
+            },
+            {
+              "role": "user",
+              "content": "Return the second fixture code and then the first, with a slash between them and nothing else."
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "choices_array",
+          "source": "response",
+          "operator": "type",
+          "pointer": "/choices",
+          "value": "array"
+        },
+        {
+          "id": "one_choice",
+          "source": "response",
+          "operator": "length_equals",
+          "pointer": "/choices",
+          "value": 1
+        },
+        {
+          "id": "assistant_role",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/message/role",
+          "value": "assistant"
+        },
+        {
+          "id": "finish_text",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "stop"
+        },
+        {
+          "id": "text",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/message/content",
+          "value": "ORCHID_235/LIMA_704",
+          "transform": "trim"
+        },
+        {
+          "id": "no_tools",
+          "any": [
+            {
+              "id": "no_tools_missing",
+              "source": "response",
+              "operator": "not_exists",
+              "pointer": "/choices/0/message/tool_calls"
+            },
+            {
+              "id": "no_tools_null",
+              "source": "response",
+              "operator": "type",
+              "pointer": "/choices/0/message/tool_calls",
+              "value": "null"
+            },
+            {
+              "id": "no_tools_empty_array",
+              "all": [
+                {
+                  "id": "no_tools_array",
+                  "source": "response",
+                  "operator": "type",
+                  "pointer": "/choices/0/message/tool_calls",
+                  "value": "array"
+                },
+                {
+                  "id": "no_tools_zero",
+                  "source": "response",
+                  "operator": "length_equals",
+                  "pointer": "/choices/0/message/tool_calls",
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "no_legacy_tool",
+          "any": [
+            {
+              "id": "no_legacy_tool_missing",
+              "source": "response",
+              "operator": "not_exists",
+              "pointer": "/choices/0/message/function_call"
+            },
+            {
+              "id": "no_legacy_tool_null",
+              "source": "response",
+              "operator": "type",
+              "pointer": "/choices/0/message/function_call",
+              "value": "null"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

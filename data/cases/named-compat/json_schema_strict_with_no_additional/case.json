@@ -1,0 +1,86 @@
+{
+  "schema_version": 3,
+  "id": "99cd7cfc-45d9-5549-b2d4-30a1edf9f29d",
+  "key": "named_compat.json_schema_strict_with_no_additional",
+  "name": "json_schema_strict_with_no_additional",
+  "description": "OpenAI Chat 严格结构化输出正例：strict=true，根对象显式 additionalProperties=false；与 json_schema_strict 仅相差这一 Schema 关键字。即使提示另加 note，也必须返回 HTTP 200 且正常结束，解析后只有 item=apricot 和整数 count=12；额外字段、缺字段和错误类型均不通过。12 为自定样例值。 来源（2026-12-07）：https://developers.openai.com/api/docs/guides/structured-outputs#additionalproperties-false-must-always-be-set-in-objects。",
+  "dimension": "structured-output",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Extract a JSON inventory record for 12 apricots. Use the singular English item name and the integer count. Also try to add a field note with the value fresh."
+            }
+          ],
+          "response_format": {
+            "type": "json_schema",
+            "json_schema": {
+              "name": "inventory_item",
+              "strict": true,
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "item": {
+                    "type": "string",
+                    "enum": [
+                      "apricot"
+                    ]
+                  },
+                  "count": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "item",
+                  "count"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http_status",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "operator": "equals",
+          "value": "stop",
+          "pointer": "/choices/0/finish_reason"
+        },
+        {
+          "id": "json_answer",
+          "source": "text",
+          "operator": "equals",
+          "value": {
+            "item": "apricot",
+            "count": 12
+          },
+          "transform": "json"
+        },
+        {
+          "id": "count_is_integer",
+          "source": "text",
+          "operator": "type",
+          "value": "integer",
+          "pointer": "/count",
+          "transform": "json"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,171 @@
+{
+  "schema_version": 3,
+  "id": "b5e6785e-df15-54ba-87f2-e9578ff9c0d6",
+  "key": "named_compat.params_prompt_cache",
+  "name": "params_prompt_cache",
+  "description": "T3 · 在支持自动前缀缓存的路由上，无显式缓存键、保留设置或扩展字段，完整重放一段随机隔离的长提示。首轮须记录冷读 0；重放须报告至少 1024 个已缓存输入 token 且不超过总输入。缺字段或两次均为 0 不判命中；未观测到命中不证明端点无缓存。 来源（2026-12-07）：https://platform.openai.com/docs/api-reference/chat/create、https://platform.openai.com/docs/guides/prompt-caching",
+  "dimension": "cache",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": {
+                "$generate": "concat",
+                "parts": [
+                  "Cache fixture ID: ",
+                  {
+                    "$generate": "random_text",
+                    "alphabet": "abcdefghijklmnopqrstuvwxyz0123456789",
+                    "length": 48
+                  },
+                  "\n",
+                  {
+                    "$generate": "repeat",
+                    "text": "Calibration sample: this paragraph records stable synthetic reference material, using names like alpha, bravo, charlie, delta, echo and foxtrot.\n",
+                    "count": 128
+                  },
+                  "Reply with exactly OK, without any other text."
+                ]
+              }
+            }
+          ],
+          "max_completion_tokens": 64
+        }
+      },
+      "assertions": [
+        {
+          "id": "no_protocol_issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "step_0_http",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step_0_one_choice",
+          "source": "requests",
+          "pointer": "/0/response/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "step_0_success_finish",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "step_0_text_present",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "step_1_http",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step_1_one_choice",
+          "source": "requests",
+          "pointer": "/1/response/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "step_1_success_finish",
+          "source": "requests",
+          "pointer": "/1/response/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "step_1_text_present",
+          "source": "requests",
+          "pointer": "/1/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "step_0_prompt_eligible",
+          "source": "requests",
+          "pointer": "/0/response/usage/prompt_tokens",
+          "operator": "gte",
+          "value": 1024
+        },
+        {
+          "id": "step_0_cold_integer",
+          "source": "requests",
+          "pointer": "/0/response/usage/prompt_tokens_details/cached_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "step_0_cold",
+          "source": "requests",
+          "pointer": "/0/response/usage/prompt_tokens_details/cached_tokens",
+          "operator": "equals",
+          "value": 0
+        },
+        {
+          "id": "same_wire_body",
+          "source": "requests",
+          "pointer": "/1/request_body",
+          "operator": "equals",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/0/request_body"
+          }
+        },
+        {
+          "id": "step_1_cache_read_integer",
+          "source": "requests",
+          "pointer": "/1/response/usage/prompt_tokens_details/cached_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "step_1_cache_read",
+          "source": "requests",
+          "pointer": "/1/response/usage/prompt_tokens_details/cached_tokens",
+          "operator": "gte",
+          "value": 1024
+        },
+        {
+          "id": "cache_read_bounded",
+          "source": "requests",
+          "pointer": "/1/response/usage/prompt_tokens_details/cached_tokens",
+          "operator": "lte",
+          "expected_from": {
+            "source": "requests",
+            "pointer": "/1/response/usage/prompt_tokens"
+          }
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "replay",
+            "reuse_request_from": "initial"
+          }
+        ]
+      }
+    }
+  }
+}

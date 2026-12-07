@@ -35,6 +35,8 @@ func parseStream(response runtime.Response, observation *testspec.Observation) [
 		observation.Metrics[key] = 0
 	}
 	observation.Metrics[protocol.StreamFinalUsageMetric] = 0
+	observation.Metrics[protocol.StreamUsageFramesMetric] = 0
+	observation.Metrics[protocol.StreamFinishFrameMetric] = 0
 	limited := &io.LimitedReader{R: response.HTTP.Body, N: runtime.MaxResponseBytes + 1}
 	scanner := bufio.NewScanner(limited)
 	scanner.Buffer(make([]byte, 4096), maxEventBytes)
@@ -137,6 +139,7 @@ func (state *streamState) consume(event map[string]any, response runtime.Respons
 		state.root[name] = value
 	}
 	if usage, exists := event["usage"]; exists && usage != nil {
+		observation.Metrics[protocol.StreamUsageFramesMetric]++
 		observation.Usage, _ = json.Marshal(usage)
 	}
 	choices, hasChoices := event["choices"].([]any)
@@ -188,6 +191,7 @@ func (state *streamState) consume(event map[string]any, response runtime.Respons
 			state.finished = true
 			finishedInEvent = true
 			observation.Metrics["stream_finish_count"]++
+			observation.Metrics[protocol.StreamFinishFrameMetric] = observation.Metrics["stream_frames"]
 		}
 		for _, name := range []string{"content", "reasoning_content"} {
 			if value, exists := delta[name]; exists && value != nil {

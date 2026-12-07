@@ -1,0 +1,118 @@
+{
+  "schema_version": 1,
+  "key": "openai-chat.named-compat.parameters",
+  "name": "接口兼容性 · 生成参数与输出预算",
+  "protocol": "openai-chat",
+  "description": "含模型专属上限、分词器以及网关采样扩展；按运行模型调整输入。",
+  "cases": [
+    {
+      "case_id": "cf7d3c61-4e2f-5117-b0f8-70bf1fc626eb"
+    },
+    {
+      "case_id": "d9cc8bee-f38a-5ae3-972d-ba8742c78e06"
+    },
+    {
+      "case_id": "c2760a54-04e1-5bb0-bdfe-78f638796e1d"
+    },
+    {
+      "case_id": "ba461242-5290-59c4-9466-a50e2ef95fd1"
+    },
+    {
+      "case_id": "711574f8-3e9d-51a4-a62b-94f9ae484cec"
+    },
+    {
+      "case_id": "f792b630-f78c-5a35-87db-962736ed2ec7"
+    },
+    {
+      "case_id": "59501e21-dfa4-5d96-8022-c5b399d5d9bb"
+    },
+    {
+      "case_id": "50de95ad-aa86-5f67-b0f1-5a94574407c9"
+    },
+    {
+      "case_id": "1e42995d-ff48-574a-809e-4ef3196acd1c"
+    },
+    {
+      "case_id": "0a11f429-b22d-5eec-a9bf-773501be883d"
+    },
+    {
+      "case_id": "f05a5ecd-d04d-574c-bac1-c9c78fa17968"
+    },
+    {
+      "case_id": "5c9848ca-0b4f-5f73-b350-79de4d5b6387"
+    },
+    {
+      "case_id": "231e7ec6-a5e3-5587-80d4-b5f812e5f22c"
+    },
+    {
+      "case_id": "6b2b1d7b-7434-5245-a2f5-a7ef91bad139"
+    },
+    {
+      "case_id": "a8084c5f-8c43-551f-8ce5-e5c26a6aab6a"
+    },
+    {
+      "case_id": "9167243f-65f0-5065-b0a5-d4b1e74d0a1a"
+    }
+  ],
+  "inputs": [
+    {
+      "key": "max_tokens_limit",
+      "label": "max_tokens_limit",
+      "type": "integer",
+      "description": "目标模型及路由在本短提示下支持的 max_tokens 整数上限 M。默认仅参考 GPT-4o mini；其他模型按文档覆盖两个输入。",
+      "minimum": 1,
+      "bindings": [
+        {
+          "case_id": "d9cc8bee-f38a-5ae3-972d-ba8742c78e06",
+          "input": "max_tokens_limit"
+        }
+      ]
+    },
+    {
+      "key": "max_tokens_over_limit",
+      "label": "max_tokens_over_limit",
+      "type": "integer",
+      "description": "同一上限加 1；断言只校验此值大于 M，由 Suite 作者确认相邻。默认仅参考 GPT-4o mini。",
+      "minimum": 2,
+      "bindings": [
+        {
+          "case_id": "d9cc8bee-f38a-5ae3-972d-ba8742c78e06",
+          "input": "max_tokens_over_limit"
+        }
+      ]
+    },
+    {
+      "key": "logit_bias",
+      "label": "logit_bias",
+      "type": "object",
+      "description": "绑定非空 JSON 对象：键为所选 tokenizer 的十进制 token ID，值为 [-100,100] 内的非零数字。默认参考 GPT-4o mini 的 o200k_base，token 17 对应字符 2；其他 tokenizer 按模型覆盖。",
+      "bindings": [
+        {
+          "case_id": "f792b630-f78c-5a35-87db-962736ed2ec7",
+          "input": "logit_bias"
+        }
+      ]
+    },
+    {
+      "key": "reasoning_effort",
+      "label": "reasoning_effort",
+      "type": "string",
+      "description": "所选模型文档列明、可用于 Chat 的成本较低的推理档位，例如 low。默认参考支持 low 的 GPT-6.1 Terra；其他模型按文档覆盖。",
+      "enum": [
+        "none",
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "bindings": [
+        {
+          "case_id": "1e42995d-ff48-574a-809e-4ef3196acd1c",
+          "input": "reasoning_effort"
+        }
+      ]
+    }
+  ]
+}

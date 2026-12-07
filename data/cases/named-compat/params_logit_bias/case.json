@@ -1,0 +1,127 @@
+{
+  "schema_version": 3,
+  "id": "f792b630-f78c-5a35-87db-962736ed2ec7",
+  "key": "named_compat.params_logit_bias",
+  "name": "params_logit_bias",
+  "description": "T1/T2 · 绑定所选模型 tokenizer 的非空 token ID 到有效 bias 值的映射；验证对象接收、数组错类型拒绝。仅以 GPT-4o mini 的 o200k_base 作为默认参考（17 对应字符 2，其他 tokenizer 应覆盖），不预设跨模型 token ID，也不由短回复推断 logits 实际变化或极端值禁用效果。 来源（2026-12-07）：https://platform.openai.com/docs/api-reference/chat/create、https://developers.openai.com/cookbook/examples/how_to_count_tokens_with_tiktoken",
+  "dimension": "parameters",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {
+        "logit_bias": {
+          "type": "object",
+          "description": "绑定非空 JSON 对象：键为所选 tokenizer 的十进制 token ID，值为 [-100,100] 内的非零数字。默认参考 GPT-4o mini 的 o200k_base，token 17 对应字符 2；其他 tokenizer 按模型覆盖。",
+          "required": true,
+          "default": {
+            "17": 1
+          }
+        }
+      },
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly OK, without any other text."
+            }
+          ],
+          "max_completion_tokens": 32,
+          "logit_bias": {
+            "$input": "logit_bias"
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "no_protocol_issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "step_0_http",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step_0_one_choice",
+          "source": "requests",
+          "pointer": "/0/response/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "step_0_success_finish",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "step_0_text_present",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "step_1_http",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "in",
+          "value": [
+            400,
+            422
+          ]
+        },
+        {
+          "id": "step_1_param_error",
+          "any": [
+            {
+              "id": "step_1_error_param",
+              "source": "requests",
+              "pointer": "/1/response/error/param",
+              "operator": "equals",
+              "value": "logit_bias"
+            },
+            {
+              "id": "step_1_error_message",
+              "source": "requests",
+              "pointer": "/1/response/error/message",
+              "operator": "contains",
+              "value": "logit_bias"
+            }
+          ]
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "invalid_1",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Reply with exactly OK, without any other text."
+                  }
+                ],
+                "max_completion_tokens": 32,
+                "logit_bias": [
+                  1,
+                  2
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

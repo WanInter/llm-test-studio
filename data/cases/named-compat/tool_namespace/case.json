@@ -1,0 +1,123 @@
+{
+  "schema_version": 3,
+  "id": "0aae82c9-6a4f-519e-b368-a958c6ebe87a",
+  "key": "named_compat.tool_namespace",
+  "name": "tool_namespace",
+  "description": "Responses 命名空间探针：fixture_registry 包含 lookup_label，要求存在一个函数调用输出项，同时匹配命名空间、函数名、调用 ID 和 label=\"cerulean\"。仅适用于支持 namespace 的模型和渠道；不执行工具。 来源（2026-12-07）：https://developers.openai.com/api/docs/guides/function-calling；https://developers.openai.com/api/reference/resources/responses/methods/create。",
+  "dimension": "tools",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": "Call lookup_label in the fixture_registry namespace once to look up the exact label cerulean. Do not answer in prose.",
+          "tools": [
+            {
+              "type": "namespace",
+              "name": "fixture_registry",
+              "description": "Tools for the synthetic fixture registry.",
+              "tools": [
+                {
+                  "type": "function",
+                  "name": "lookup_label",
+                  "description": "Read a literal label from the test fixture without updating it.",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "label"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              ]
+            }
+          ],
+          "tool_choice": "auto"
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "completed",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "completed"
+        },
+        {
+          "id": "namespaced_call",
+          "source": "response",
+          "pointer": "/output",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "call_type",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/type",
+              "value": "function_call"
+            },
+            {
+              "id": "namespace",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/namespace",
+              "value": "fixture_registry"
+            },
+            {
+              "id": "name",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/name",
+              "value": "lookup_label"
+            },
+            {
+              "id": "call_id_type",
+              "source": "item",
+              "operator": "type",
+              "pointer": "/call_id",
+              "value": "string"
+            },
+            {
+              "id": "call_id",
+              "source": "item",
+              "operator": "non_empty",
+              "pointer": "/call_id",
+              "transform": "trim"
+            },
+            {
+              "id": "arguments",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/arguments",
+              "value": {
+                "label": "cerulean"
+              },
+              "transform": "json"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

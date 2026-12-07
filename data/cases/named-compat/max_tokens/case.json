@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "id": "cf7d3c61-4e2f-5117-b0f8-70bf1fc626eb",
+  "key": "named_compat.max_tokens",
+  "name": "max_tokens",
+  "description": "T1 · 在支持旧字段 max_tokens 的模型上给足长生成任务，验证 16-token 预算被用尽并以 length 结束；字段已弃用，不适用于 o 系列，不覆盖最小、最大或默认预算。 来源（2026-12-07）：https://platform.openai.com/docs/api-reference/chat/create",
+  "dimension": "parameters",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Count from 1 to 1000, writing every number on its own line. Do not summarize or skip any number."
+            }
+          ],
+          "max_tokens": 16
+        }
+      },
+      "assertions": [
+        {
+          "id": "no_protocol_issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "step_0_http",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step_0_finish_by_length",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "length"
+        },
+        {
+          "id": "step_0_usage_integer",
+          "source": "requests",
+          "pointer": "/0/response/usage/completion_tokens",
+          "operator": "type",
+          "value": "integer"
+        },
+        {
+          "id": "step_0_budget_consumed",
+          "source": "requests",
+          "pointer": "/0/response/usage/completion_tokens",
+          "operator": "equals",
+          "value": 16
+        }
+      ]
+    }
+  }
+}

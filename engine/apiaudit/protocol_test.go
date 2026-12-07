@@ -105,7 +105,7 @@ func TestCLILoadsAllCurrentProtocolsAndRejectsOldDataWithoutWriting(t *testing.T
 		}
 	}
 	// Count each protocol definition, including the shared Kimi protocol cases.
-	if total != 1912 {
+	if total != 1970 {
 		t.Fatalf("catalog count = %d", total)
 	}
 	root := t.TempDir()

@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "key": "openai-chat.named-compat.basic",
+  "name": "接口兼容性 · 基础对话与流式",
+  "protocol": "openai-chat",
+  "description": "短请求：消息形状、上下文回放和 SSE 帧级证据。",
+  "cases": [
+    {
+      "case_id": "5185c544-4863-5ae2-8885-9058e8146753"
+    },
+    {
+      "case_id": "1f0344b8-039b-5c8e-b9ab-e2cf08b4b6a2"
+    },
+    {
+      "case_id": "a81e6338-a80e-5c0f-9b21-4b6fe2556827"
+    },
+    {
+      "case_id": "37d747c6-b7e9-5fa0-a1f3-db49f42f1ea8"
+    },
+    {
+      "case_id": "8f1733a4-1f17-55d6-975d-115b1584448e"
+    },
+    {
+      "case_id": "e69f97b3-a600-5123-b793-438dbdafc909"
+    },
+    {
+      "case_id": "f9a7944d-419b-57a7-b152-a59183f05987"
+    }
+  ],
+  "inputs": []
+}

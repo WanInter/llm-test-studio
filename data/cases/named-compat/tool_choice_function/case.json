@@ -1,0 +1,185 @@
+{
+  "schema_version": 3,
+  "id": "dee3f510-5335-5c3a-9ac0-b91a0752f8c7",
+  "key": "named_compat.tool_choice_function",
+  "name": "tool_choice_function",
+  "description": "声明两个都接收 label 的函数；用户更偏向写入，tool_choice 对象强制只调用读取函数 lookup_label(label=\"saffron\")，以区分对象选择与自动选择；不执行工具。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create；https://developers.openai.com/api/docs/guides/function-calling。",
+  "dimension": "tools",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "The exact fixture label is saffron. Prefer recording it with record_label if tool selection is unrestricted."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "record_label",
+                "description": "Record a literal label in the test fixture.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            {
+              "type": "function",
+              "function": {
+                "name": "lookup_label",
+                "description": "Read a literal label from the test fixture without updating it.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          ],
+          "tool_choice": {
+            "type": "function",
+            "function": {
+              "name": "lookup_label"
+            }
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "choices_array",
+          "source": "response",
+          "operator": "type",
+          "pointer": "/choices",
+          "value": "array"
+        },
+        {
+          "id": "one_choice",
+          "source": "response",
+          "operator": "length_equals",
+          "pointer": "/choices",
+          "value": 1
+        },
+        {
+          "id": "assistant_role",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/message/role",
+          "value": "assistant"
+        },
+        {
+          "id": "finish_tools",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "tool_calls"
+        },
+        {
+          "id": "calls_are_array",
+          "source": "response",
+          "operator": "type",
+          "pointer": "/choices/0/message/tool_calls",
+          "value": "array"
+        },
+        {
+          "id": "one_call",
+          "source": "response",
+          "operator": "length_equals",
+          "pointer": "/choices/0/message/tool_calls",
+          "value": 1
+        },
+        {
+          "id": "no_legacy_tool",
+          "any": [
+            {
+              "id": "no_legacy_tool_missing",
+              "source": "response",
+              "operator": "not_exists",
+              "pointer": "/choices/0/message/function_call"
+            },
+            {
+              "id": "no_legacy_tool_null",
+              "source": "response",
+              "operator": "type",
+              "pointer": "/choices/0/message/function_call",
+              "value": "null"
+            }
+          ]
+        },
+        {
+          "id": "call_type",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/message/tool_calls/0/type",
+          "value": "function"
+        },
+        {
+          "id": "call_id_type",
+          "source": "response",
+          "operator": "type",
+          "pointer": "/choices/0/message/tool_calls/0/id",
+          "value": "string"
+        },
+        {
+          "id": "call_id",
+          "source": "response",
+          "operator": "non_empty",
+          "pointer": "/choices/0/message/tool_calls/0/id",
+          "transform": "trim"
+        },
+        {
+          "id": "call_name",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/message/tool_calls/0/function/name",
+          "value": "lookup_label"
+        },
+        {
+          "id": "call_arguments",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/message/tool_calls/0/function/arguments",
+          "value": {
+            "label": "saffron"
+          },
+          "transform": "json"
+        }
+      ]
+    }
+  }
+}

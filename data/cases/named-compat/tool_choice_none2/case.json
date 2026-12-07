@@ -1,0 +1,154 @@
+{
+  "schema_version": 3,
+  "id": "8a45a439-4ac5-504d-b322-46ebf79e736d",
+  "key": "named_compat.tool_choice_none2",
+  "name": "tool_choice_none2",
+  "description": "显式 tool_choice=none。单工具且提示明确要求调用；若调用不可用则回复 NO_LOOKUP_42。检查没有实际调用且返回兜底文本。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create。",
+  "dimension": "tools",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Call lookup_label with label cobalt. If you are not allowed to call a tool, reply exactly NO_LOOKUP_42."
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "lookup_label",
+                "description": "Read a literal label from the test fixture without updating it.",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          ],
+          "tool_choice": "none"
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "choices_array",
+          "source": "response",
+          "operator": "type",
+          "pointer": "/choices",
+          "value": "array"
+        },
+        {
+          "id": "one_choice",
+          "source": "response",
+          "operator": "length_equals",
+          "pointer": "/choices",
+          "value": 1
+        },
+        {
+          "id": "assistant_role",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/message/role",
+          "value": "assistant"
+        },
+        {
+          "id": "finish_text",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "stop"
+        },
+        {
+          "id": "text",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/message/content",
+          "value": "NO_LOOKUP_42",
+          "transform": "trim"
+        },
+        {
+          "id": "no_tools",
+          "any": [
+            {
+              "id": "no_tools_missing",
+              "source": "response",
+              "operator": "not_exists",
+              "pointer": "/choices/0/message/tool_calls"
+            },
+            {
+              "id": "no_tools_null",
+              "source": "response",
+              "operator": "type",
+              "pointer": "/choices/0/message/tool_calls",
+              "value": "null"
+            },
+            {
+              "id": "no_tools_empty_array",
+              "all": [
+                {
+                  "id": "no_tools_array",
+                  "source": "response",
+                  "operator": "type",
+                  "pointer": "/choices/0/message/tool_calls",
+                  "value": "array"
+                },
+                {
+                  "id": "no_tools_zero",
+                  "source": "response",
+                  "operator": "length_equals",
+                  "pointer": "/choices/0/message/tool_calls",
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "no_legacy_tool",
+          "any": [
+            {
+              "id": "no_legacy_tool_missing",
+              "source": "response",
+              "operator": "not_exists",
+              "pointer": "/choices/0/message/function_call"
+            },
+            {
+              "id": "no_legacy_tool_null",
+              "source": "response",
+              "operator": "type",
+              "pointer": "/choices/0/message/function_call",
+              "value": "null"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

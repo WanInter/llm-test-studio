@@ -1,0 +1,81 @@
+{
+  "schema_version": 3,
+  "id": "88bee145-0a23-544c-a4e9-ee2372add9ba",
+  "key": "named_compat.openai_sdk_fingerprint",
+  "name": "openai_sdk_fingerprint",
+  "description": "本集检查 OpenAI SDK ChatCompletion 对应的响应字段 system_fingerprint。缺失或 null 记为证据不足，非字符串失败；不据此判断 SDK 客户端、上游厂商或模型真伪。",
+  "dimension": "identity",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with the single word BLUE."
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "transform": "trim",
+          "value": "BLUE"
+        },
+        {
+          "id": "fingerprint_shape",
+          "any": [
+            {
+              "id": "omitted",
+              "source": "response",
+              "operator": "not_exists",
+              "pointer": "/system_fingerprint"
+            },
+            {
+              "id": "nullable",
+              "source": "response",
+              "operator": "type",
+              "pointer": "/system_fingerprint",
+              "value": "null"
+            },
+            {
+              "id": "string",
+              "source": "response",
+              "operator": "type",
+              "pointer": "/system_fingerprint",
+              "value": "string"
+            }
+          ]
+        },
+        {
+          "id": "fingerprint_observed",
+          "source": "response",
+          "operator": "non_empty",
+          "transform": "trim",
+          "failure_status": "indeterminate",
+          "pointer": "/system_fingerprint"
+        }
+      ]
+    }
+  }
+}

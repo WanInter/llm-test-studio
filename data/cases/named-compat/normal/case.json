@@ -1,0 +1,132 @@
+{
+  "schema_version": 3,
+  "id": "5185c544-4863-5ae2-8885-9058e8146753",
+  "key": "named_compat.normal",
+  "name": "normal",
+  "description": "普通非流式文本基线：单条 user 消息使用字符串 content，检查回复 42。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create。",
+  "dimension": "messages",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "What is 17 + 25? Reply with only the number."
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "choices_array",
+          "source": "response",
+          "operator": "type",
+          "pointer": "/choices",
+          "value": "array"
+        },
+        {
+          "id": "one_choice",
+          "source": "response",
+          "operator": "length_equals",
+          "pointer": "/choices",
+          "value": 1
+        },
+        {
+          "id": "assistant_role",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/message/role",
+          "value": "assistant"
+        },
+        {
+          "id": "finish_text",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "stop"
+        },
+        {
+          "id": "text",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/message/content",
+          "value": "42",
+          "transform": "trim"
+        },
+        {
+          "id": "no_tools",
+          "any": [
+            {
+              "id": "no_tools_missing",
+              "source": "response",
+              "operator": "not_exists",
+              "pointer": "/choices/0/message/tool_calls"
+            },
+            {
+              "id": "no_tools_null",
+              "source": "response",
+              "operator": "type",
+              "pointer": "/choices/0/message/tool_calls",
+              "value": "null"
+            },
+            {
+              "id": "no_tools_empty_array",
+              "all": [
+                {
+                  "id": "no_tools_array",
+                  "source": "response",
+                  "operator": "type",
+                  "pointer": "/choices/0/message/tool_calls",
+                  "value": "array"
+                },
+                {
+                  "id": "no_tools_zero",
+                  "source": "response",
+                  "operator": "length_equals",
+                  "pointer": "/choices/0/message/tool_calls",
+                  "value": 0
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "no_legacy_tool",
+          "any": [
+            {
+              "id": "no_legacy_tool_missing",
+              "source": "response",
+              "operator": "not_exists",
+              "pointer": "/choices/0/message/function_call"
+            },
+            {
+              "id": "no_legacy_tool_null",
+              "source": "response",
+              "operator": "type",
+              "pointer": "/choices/0/message/function_call",
+              "value": "null"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

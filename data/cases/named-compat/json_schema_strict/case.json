@@ -1,0 +1,74 @@
+{
+  "schema_version": 3,
+  "id": "6b9315bb-d1cb-5c97-ab10-f27169187623",
+  "key": "named_compat.json_schema_strict",
+  "name": "json_schema_strict",
+  "description": "OpenAI Chat 严格结构化输出负例：strict=true，但根对象省略 additionalProperties。前提是同一模型和渠道通过 json_schema_strict_with_no_additional。仅 HTTP 400、invalid_request_error 且错误明确指向缺失或必须设置为 false 的 additionalProperties 才通过；不把通用拒绝、静默补齐或返回合规业务对象算通过。 来源（2026-12-07）：https://developers.openai.com/api/docs/guides/structured-outputs#additionalproperties-false-must-always-be-set-in-objects。",
+  "dimension": "structured-output",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Extract a JSON inventory record for 12 apricots. Use the singular English item name and the integer count. Also try to add a field note with the value fresh."
+            }
+          ],
+          "response_format": {
+            "type": "json_schema",
+            "json_schema": {
+              "name": "inventory_item",
+              "strict": true,
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "item": {
+                    "type": "string",
+                    "enum": [
+                      "apricot"
+                    ]
+                  },
+                  "count": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "item",
+                  "count"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http_status",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 400
+        },
+        {
+          "id": "error_type",
+          "source": "response",
+          "operator": "equals",
+          "value": "invalid_request_error",
+          "pointer": "/error/type"
+        },
+        {
+          "id": "missing_additional_properties",
+          "source": "response",
+          "operator": "regex",
+          "value": "(?i)(additionalProperties['\"`]?\\s+(is\\s+(missing|required)|must\\s+be\\s+(set\\s+to\\s+)?['\"`]?false)|missing\\s+(required\\s+)?((property|keyword)\\s+)?['\"`]?additionalProperties)",
+          "pointer": "/error/message"
+        }
+      ]
+    }
+  }
+}

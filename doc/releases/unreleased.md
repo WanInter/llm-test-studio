@@ -2,6 +2,8 @@
 
 当前正式版本为 [v0.2.5](v0.2.5.md)。后续尚未发布的变更记录于此。
 
+- 新增 58 个按原名检索的接口兼容性 Case 和 8 个场景 Suite，涵盖 Chat Completions、Responses 及明确标注的渠道扩展。两项 Chat SSE 检查使用新的 `chat_stream_frames` runner 能力，区分结束帧位置与整条流的非空 usage 次数。已有用例及历史结论不变，无需数据迁移。运行方式、模型前提与降级说明见[测试矩阵](../../data/cases/named-compat/coverage.md)。
+
 - 新增 MiniMax M4 内置模型及 Chat Completions、Responses、Anthropic Messages 的连通性、契约回归和多模态计划。随应用分发的 64 个 Case、12 个 Suite 和 9 个 Plan 可直接从目录加载，安装升级无需数据迁移。离线渲染和本地 HTTP/SSE 模拟结果见 [MiniMax M4 契约矩阵](../../data/cases/minimax-m4/coverage-matrix.md)。
 
 - 测试报告中的「Case 矩阵」复用报告导出面板，可设置水印、导出 JSON、HTML、PNG 或 PDF，以及复制 PNG。跨渠道和渠道历史视图均包含符合当前筛选的所有 Case 与渠道或运行列，渠道历史保留当前基准。PNG 将分版结果排入一张长图，PDF 分页显示并重复表头。

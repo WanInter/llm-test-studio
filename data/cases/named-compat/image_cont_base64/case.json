@@ -1,0 +1,60 @@
+{
+  "schema_version": 3,
+  "id": "425702cb-ab3b-549b-8198-720a4f8d5dd3",
+  "key": "named_compat.image_cont_base64",
+  "name": "image_cont_base64",
+  "description": "OpenAI Chat 标准图像输入：image_url.url 为 PNG Base64 Data URI。使用内置合成白底红色方块，无外部素材；选择支持 Chat 视觉输入的模型。通过条件为 HTTP 200、正常结束且答案为 red（忽略大小写）。 来源（2026-12-07）：https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create。",
+  "dimension": "multimodal",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "image_url",
+                  "image_url": {
+                    "url": "data:image/png;base64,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"
+                  }
+                },
+                {
+                  "type": "text",
+                  "text": "What color is the square in the center of the image? Answer with one English color word only."
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "assertions": [
+        {
+          "id": "http_status",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "finished",
+          "source": "response",
+          "operator": "equals",
+          "value": "stop",
+          "pointer": "/choices/0/finish_reason"
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "regex",
+          "value": "(?i)^red$",
+          "transform": "trim"
+        }
+      ]
+    }
+  }
+}

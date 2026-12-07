@@ -11,6 +11,12 @@ Contributors adding a case or media fixture must document its source and license
 
 Before a public release, externally hosted fixtures should be moved to project-controlled storage or made configurable so reproducible tests do not depend on an unrelated host.
 
+## Named compatibility cases
+
+The red square and OCR digits are project-generated images. The digit image and sequence video also use the repository's Apache-2.0 `fixtures/number-7.png` and `fixtures/number-sequence-3-7-4.mp4`; URL defaults pin revision `ce036f81aabd6a056095c1188112203eb7f2705f`. The inline video is a smaller transcode of the same sequence.
+
+The two audio inputs use the 11-second [whisper.cpp JFK sample](https://github.com/ggml-org/whisper.cpp/blob/b0a11594aec50892a02cd8d129eee2dfe93a8bb8/samples/jfk.wav) from Kennedy's inaugural address. The [JFK Library recording record](https://www.jfklibrary.org/asset-viewer/archives/jfkwha-001) identifies the recording as public domain in the United States. The inline MP3 is a transcode; the URL input points to the pinned WAV. All remote media URL inputs can be overridden.
+
 ## Kimi Vendor Verifier material
 
 The `KVV-prompt-tokens-assistant-hello-stream` request and token baseline are

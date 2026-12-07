@@ -1,0 +1,241 @@
+{
+  "schema_version": 3,
+  "id": "9167243f-65f0-5065-b0a5-d4b1e74d0a1a",
+  "key": "named_compat.params_top_p",
+  "name": "params_top_p",
+  "description": "T1/T2 · 选支持 OpenAI 所述闭区间 [0,1] 的模型；只设置 top_p，不同时设置 temperature。检查两端、内部值和两端外侧，不证明核采样的概率行为；不将不含 0 的 vLLM 契约混同。 来源（2026-12-07）：https://platform.openai.com/docs/api-reference/chat/create、https://docs.vllm.ai/en/stable/api/vllm/sampling_params/#vllm.sampling_params.SamplingParams",
+  "dimension": "parameters",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with exactly OK, without any other text."
+            }
+          ],
+          "max_completion_tokens": 32,
+          "top_p": 0
+        }
+      },
+      "assertions": [
+        {
+          "id": "no_protocol_issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "step_0_http",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step_0_one_choice",
+          "source": "requests",
+          "pointer": "/0/response/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "step_0_success_finish",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "step_0_text_present",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "step_1_http",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step_1_one_choice",
+          "source": "requests",
+          "pointer": "/1/response/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "step_1_success_finish",
+          "source": "requests",
+          "pointer": "/1/response/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "step_1_text_present",
+          "source": "requests",
+          "pointer": "/1/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "step_2_http",
+          "source": "requests",
+          "pointer": "/2/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step_2_one_choice",
+          "source": "requests",
+          "pointer": "/2/response/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "step_2_success_finish",
+          "source": "requests",
+          "pointer": "/2/response/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "step_2_text_present",
+          "source": "requests",
+          "pointer": "/2/response/choices/0/message/content",
+          "operator": "non_empty"
+        },
+        {
+          "id": "step_3_http",
+          "source": "requests",
+          "pointer": "/3/http_status",
+          "operator": "in",
+          "value": [
+            400,
+            422
+          ]
+        },
+        {
+          "id": "step_3_param_error",
+          "any": [
+            {
+              "id": "step_3_error_param",
+              "source": "requests",
+              "pointer": "/3/response/error/param",
+              "operator": "equals",
+              "value": "top_p"
+            },
+            {
+              "id": "step_3_error_message",
+              "source": "requests",
+              "pointer": "/3/response/error/message",
+              "operator": "contains",
+              "value": "top_p"
+            }
+          ]
+        },
+        {
+          "id": "step_4_http",
+          "source": "requests",
+          "pointer": "/4/http_status",
+          "operator": "in",
+          "value": [
+            400,
+            422
+          ]
+        },
+        {
+          "id": "step_4_param_error",
+          "any": [
+            {
+              "id": "step_4_error_param",
+              "source": "requests",
+              "pointer": "/4/response/error/param",
+              "operator": "equals",
+              "value": "top_p"
+            },
+            {
+              "id": "step_4_error_message",
+              "source": "requests",
+              "pointer": "/4/response/error/message",
+              "operator": "contains",
+              "value": "top_p"
+            }
+          ]
+        }
+      ],
+      "workflow": {
+        "mode": "sequence",
+        "steps": [
+          {
+            "id": "accepted_1",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Reply with exactly OK, without any other text."
+                  }
+                ],
+                "max_completion_tokens": 32,
+                "top_p": 0.7
+              }
+            }
+          },
+          {
+            "id": "accepted_2",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Reply with exactly OK, without any other text."
+                  }
+                ],
+                "max_completion_tokens": 32,
+                "top_p": 1
+              }
+            }
+          },
+          {
+            "id": "invalid_3",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Reply with exactly OK, without any other text."
+                  }
+                ],
+                "max_completion_tokens": 32,
+                "top_p": -0.01
+              }
+            }
+          },
+          {
+            "id": "invalid_4",
+            "request": {
+              "body": {
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Reply with exactly OK, without any other text."
+                  }
+                ],
+                "max_completion_tokens": 32,
+                "top_p": 1.01
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

@@ -121,6 +121,7 @@ func completeTaskCapabilities() RunnerCapabilities {
 			"normal_workload", "random_input", "assets", FeaturePerformanceAffinity, FeatureCaseDescriptions,
 			FeaturePerformanceFirstTokenTimeout,
 			FeatureCacheWriteHeaders,
+			FeatureChatStreamFrames,
 			FeatureJSONPrefixAssertions,
 			FeatureSequenceSteps,
 			FeatureAssertionFailureStatus,

@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	casebundle "github.com/894x/llm-test-studio/data/cases"
 	"github.com/894x/llm-test-studio/internal/protocol"
 	"github.com/894x/llm-test-studio/internal/protocols/runtime"
 	"github.com/894x/llm-test-studio/internal/testspec"
@@ -212,6 +213,71 @@ func TestStreamFinalUsagePlacement(t *testing.T) {
 			}
 			if test.wantUsage == 1 && !json.Valid(observation.Usage) {
 				t.Fatalf("final usage was not preserved: %s", observation.Usage)
+			}
+		})
+	}
+}
+
+func TestNamedCompatStreamCases(t *testing.T) {
+	const content = `{"choices":[{"index":0,"delta":{"content":"BLUE"}}],"usage":null}`
+	const finish = `{"choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":null}`
+	const counts = `{"prompt_tokens":5,"completion_tokens":1,"total_tokens":6}`
+	const usage = `{"choices":[],"usage":` + counts + `}`
+	for _, tc := range []struct {
+		name, caseName string
+		frames         []string
+		want           testspec.VerdictStatus
+	}{
+		{
+			name: "last choice", caseName: "stream_last_chunk",
+			frames: []string{content, finish, "[DONE]"}, want: testspec.VerdictPassed,
+		}, {
+			name: "extra empty frame", caseName: "stream_last_chunk",
+			frames: []string{content, finish, `{"choices":[]}`, "[DONE]"}, want: testspec.VerdictFailed,
+		}, {
+			name: "missing done", caseName: "stream_last_chunk",
+			frames: []string{content, finish}, want: testspec.VerdictFailed,
+		}, {
+			name: "usage once", caseName: "stream_usage_repeated",
+			frames: []string{content, finish, usage, "[DONE]"}, want: testspec.VerdictPassed,
+		}, {
+			name: "usage on content and final", caseName: "stream_usage_repeated",
+			frames: []string{strings.Replace(content, "null", counts, 1), finish, usage, "[DONE]"},
+			want:   testspec.VerdictFailed,
+		}, {
+			name: "two usage chunks", caseName: "stream_usage_repeated",
+			frames: []string{content, finish, usage, usage, "[DONE]"}, want: testspec.VerdictFailed,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := "named-compat/" + tc.caseName + "/case.json"
+			raw, err := casebundle.Bundle.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var item struct {
+				Definitions map[string]json.RawMessage `json:"definitions"`
+			}
+			if err := json.Unmarshal(raw, &item); err != nil {
+				t.Fatal(err)
+			}
+			spec, err := testspec.Decode(item.Definitions["openai-chat"])
+			if err != nil {
+				t.Fatal(err)
+			}
+			stream := "data: " + strings.Join(tc.frames, "\n\ndata: ") + "\n\n"
+			observation := New().Execute(t.Context(), runtime.Execution{
+				Spec: spec,
+				Transport: moduleTransport(func(context.Context, runtime.Request) (runtime.Response, error) {
+					return runtime.Response{Started: time.Now(), HTTP: &http.Response{
+						StatusCode: http.StatusOK,
+						Header:     http.Header{"Content-Type": {"text/event-stream"}},
+						Body:       io.NopCloser(strings.NewReader(stream)),
+					}}, nil
+				}),
+			})
+			if got := testspec.Evaluate(spec.Assertions, observation); got.Status != tc.want {
+				t.Fatalf("verdict = %+v, want %s", got, tc.want)
 			}
 		})
 	}

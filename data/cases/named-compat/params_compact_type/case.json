@@ -1,0 +1,74 @@
+{
+  "schema_version": 3,
+  "id": "b9821a6e-8b0f-550e-a67d-d1dd52c70727",
+  "key": "named_compat.params_compact_type",
+  "name": "params_compact_type",
+  "description": "本集将 compact_type 定义为 Responses 显式压缩条目类型：以 compaction_trigger 结尾，要求 completed 输出含 compaction 条目与非空加密内容；未测试独立 /responses/compact 路径。",
+  "dimension": "context",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-responses": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "input": [
+            {
+              "role": "user",
+              "content": "Remember the route label BLUE for the next turn."
+            },
+            {
+              "type": "compaction_trigger"
+            }
+          ],
+          "store": false
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "status",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "completed"
+        },
+        {
+          "id": "compacted",
+          "source": "response",
+          "pointer": "/output",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "compaction_type",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/type",
+              "value": "compaction"
+            },
+            {
+              "id": "ciphertext",
+              "source": "item",
+              "operator": "non_empty",
+              "transform": "trim",
+              "pointer": "/encrypted_content"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

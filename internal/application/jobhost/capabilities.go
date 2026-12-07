@@ -25,6 +25,7 @@ func CoreCapabilities() jobcontract.RunnerCapabilities {
 			jobcontract.FeatureFunctionalProgress,
 			jobcontract.FeatureCaseDescriptions,
 			jobcontract.FeatureCacheWriteHeaders,
+			jobcontract.FeatureChatStreamFrames,
 			jobcontract.FeatureJSONPrefixAssertions,
 			jobcontract.FeatureSequenceSteps,
 			jobcontract.FeatureAssertionFailureStatus,

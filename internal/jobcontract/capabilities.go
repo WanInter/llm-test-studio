@@ -5,6 +5,7 @@ import (
 
 	"github.com/894x/llm-test-studio/internal/application/quicktest"
 	"github.com/894x/llm-test-studio/internal/domain"
+	"github.com/894x/llm-test-studio/internal/protocol"
 )
 
 const FeatureExecutionOrigin = "execution_origin"
@@ -14,6 +15,7 @@ const FeaturePerformanceFirstTokenTimeout = "performance_first_token_timeout"
 const FeatureFunctionalProgress = "functional_progress"
 const FeatureCaseDescriptions = "case_descriptions"
 const FeatureCacheWriteHeaders = "cache_write_headers"
+const FeatureChatStreamFrames = "chat_stream_frames"
 const FeatureJSONPrefixAssertions = "json_prefix_assertions"
 const FeatureSequenceSteps = "sequence_steps"
 const FeatureAssertionFailureStatus = "assertion_failure_status"
@@ -58,8 +60,13 @@ func (capabilities RunnerCapabilities) SupportsJob(spec JobSpec) bool {
 					if err != nil {
 						return false
 					}
-					if requiresCacheWriteHeaders(definition.Assertions) {
+					if requiresMetrics(definition.Assertions,
+						protocol.MSHCacheWriteMetric5m, protocol.MSHCacheWriteMetric1h, protocol.StreamFinalUsageMetric,
+					) {
 						features = append(features, FeatureCacheWriteHeaders)
+					}
+					if requiresMetrics(definition.Assertions, protocol.StreamUsageFramesMetric, protocol.StreamFinishFrameMetric) {
+						features = append(features, FeatureChatStreamFrames)
 					}
 					if requiresJSONPrefixAssertions(definition.Assertions) {
 						features = append(features, FeatureJSONPrefixAssertions)

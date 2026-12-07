@@ -49,3 +49,15 @@ func TestCacheWriteMetricCapabilityCoversNestedAndReferencedAssertions(t *testin
 		}
 	}
 }
+
+func TestChatStreamFrameMetricsRequireCapableRunner(t *testing.T) {
+	for _, metric := range []string{"stream_finish_frame", "stream_usage_frames"} {
+		spec := comparisonSpec(t, 2)
+		for _, run := range spec.PreparedRuns() {
+			item := &run.Snapshot.Entries[0].CaseDefinitions[0]
+			item.Definitions[domain.ProtocolOpenAIChat] = json.RawMessage(`{"inputs":{},"request":{"body":{}},` +
+				`"assertions":[{"id":"frame","source":"metrics","pointer":"/` + metric + `","operator":"gt","value":0}]}`)
+		}
+		assertConfiguredFeatureRequired(t, spec, FeatureChatStreamFrames)
+	}
+}

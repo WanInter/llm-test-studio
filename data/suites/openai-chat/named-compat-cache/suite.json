@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "key": "openai-chat.named-compat.cache",
+  "name": "接口兼容性 · 提示缓存",
+  "protocol": "openai-chat",
+  "description": "独立缓存专项；区分参数接纳、缓存用量与复用命中。长输入、多次请求会增加用量。",
+  "cases": [
+    {
+      "case_id": "b5e6785e-df15-54ba-87f2-e9578ff9c0d6"
+    },
+    {
+      "case_id": "0315fcfe-6017-536f-ac39-a1e002e95497"
+    },
+    {
+      "case_id": "aff7bc94-58ae-505c-811f-6112743749d5"
+    },
+    {
+      "case_id": "330b8c40-38e9-52b1-b228-749c6628b676"
+    }
+  ],
+  "inputs": [
+    {
+      "key": "prompt_cache_key",
+      "label": "prompt_cache_key",
+      "type": "string",
+      "description": "为本实验组指定稳定、非空的缓存键；不要使用真实用户标识。可用 Suite 覆盖，隔离试验组。",
+      "bindings": [
+        {
+          "case_id": "aff7bc94-58ae-505c-811f-6112743749d5",
+          "input": "prompt_cache_key"
+        }
+      ]
+    }
+  ]
+}

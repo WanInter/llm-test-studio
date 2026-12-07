@@ -1,0 +1,148 @@
+{
+  "schema_version": 3,
+  "id": "f9a7944d-419b-57a7-b152-a59183f05987",
+  "key": "named_compat.stream_usage_repeated",
+  "name": "stream_usage_repeated",
+  "description": "请求 include_usage；普通分片不应上报用量，结束后的独立空 choices 分片应恰好上报一次总用量。内容片重复上报同一份计数也应失败。",
+  "dimension": "usage",
+  "enabled": true,
+  "default": false,
+  "severity": "normal",
+  "execution_mode": "automatic",
+  "definitions": {
+    "openai-chat": {
+      "inputs": {},
+      "request": {
+        "body": {
+          "messages": [
+            {
+              "role": "user",
+              "content": "Reply with the single word BLUE."
+            }
+          ],
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          }
+        }
+      },
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "done",
+          "source": "stream.completed",
+          "operator": "equals",
+          "value": true
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "transform": "trim",
+          "value": "BLUE"
+        },
+        {
+          "id": "finish",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "stop"
+        },
+        {
+          "id": "one_finish",
+          "source": "metrics",
+          "operator": "equals",
+          "pointer": "/stream_finish_count",
+          "value": 1
+        },
+        {
+          "id": "no_provider_error",
+          "source": "metrics",
+          "operator": "equals",
+          "pointer": "/stream_provider_error_count",
+          "value": 0
+        },
+        {
+          "id": "no_data_after_done",
+          "source": "metrics",
+          "operator": "equals",
+          "pointer": "/stream_data_after_done",
+          "value": 0
+        },
+        {
+          "id": "one_usage_in_whole_stream",
+          "source": "metrics",
+          "operator": "equals",
+          "pointer": "/stream_usage_frames",
+          "value": 1
+        },
+        {
+          "id": "usage_after_finish",
+          "source": "metrics",
+          "operator": "equals",
+          "pointer": "/stream_final_usage_count",
+          "value": 1
+        },
+        {
+          "id": "usage_only_chunk",
+          "source": "requests",
+          "pointer": "/0/events",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "empty_choices",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/choices",
+              "value": []
+            },
+            {
+              "id": "has_usage",
+              "source": "item",
+              "operator": "type",
+              "pointer": "/usage",
+              "value": "object"
+            }
+          ]
+        },
+        {
+          "id": "positive_prompt",
+          "source": "usage",
+          "operator": "gt",
+          "pointer": "/prompt_tokens",
+          "value": 0
+        },
+        {
+          "id": "positive_completion",
+          "source": "usage",
+          "operator": "gt",
+          "pointer": "/completion_tokens",
+          "value": 0
+        },
+        {
+          "id": "usage_sum",
+          "source": "usage",
+          "operator": "sum_equals",
+          "value": {
+            "total": "/total_tokens",
+            "parts": [
+              "/prompt_tokens",
+              "/completion_tokens"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
