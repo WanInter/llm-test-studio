@@ -21,7 +21,7 @@
   <img src="assets/readme/hero.svg" width="100%" alt="在不同模型渠道复用 JSON 测试用例，再对比报告中的 Token 时序和 SLA 结果">
 </p>
 
-`v2.0.0` 新增 58 个按原名检索的接口兼容性 Case 和 8 个场景 Suite，加入 MiniMax M4 内置目录，并完善报告 Case 矩阵导出。 [v2.0.0 发布说明](doc/releases/v2.0.0.md)
+`v2.1.0` 把 58 项按原名检索的接口兼容性 Case 合并为一个可选套件，同一模型、网关和凭据下执行 55 项 Chat Completions 和 3 项原生 Responses 检查。v2.0.0 八个套件的 ID、成员和 10 项输入绑定继续解析，无需迁移；远程运行合并后的套件需要更新 runner。 [v2.1.0 发布说明](doc/releases/v2.1.0.md)
 
 ## 桌面端预览
 

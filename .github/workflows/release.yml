@@ -127,7 +127,7 @@ jobs:
             os: windows-latest
             artifact: windows-amd64
           - name: macOS universal
-            os: macos-latest
+            os: macos-15-intel
             artifact: macos-universal
 
     steps:
@@ -258,23 +258,62 @@ jobs:
             -platform darwin/universal \
             -ldflags "-X main.desktopApplicationVersion=${APP_VERSION}"
 
-      - name: Package macOS release assets
+      - name: Verify the universal app and create the app ZIP
         if: runner.os == 'macOS'
         working-directory: apps/desktop
         shell: bash
         run: |
-          test -d build/bin/llm-test-studio.app
+          set -euo pipefail
+          app="build/bin/llm-test-studio.app"
+          binary="${app}/Contents/MacOS/llm-test-studio"
+          test -x "${binary}"
+          archs="$(lipo -archs "${binary}")"
+          echo "lipo archs: ${archs}"
+          [[ "${archs}" == *x86_64* && "${archs}" == *arm64* ]]
+          file "${binary}"
           mkdir -p release
           ditto \
             -c -k --sequesterRsrc --keepParent \
-            build/bin/llm-test-studio.app \
+            "${app}" \
             "release/llm-test-studio-${ASSET_VERSION}-macos-universal.zip"
+          ls -lh "release/llm-test-studio-${ASSET_VERSION}-macos-universal.zip"
+
+      - name: Create the macOS DMG from an explicitly sized writable HFS+ image
+        if: runner.os == 'macOS'
+        working-directory: apps/desktop
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="build/bin/llm-test-studio.app"
+          zip="release/llm-test-studio-${ASSET_VERSION}-macos-universal.zip"
+          dmg="release/llm-test-studio-${ASSET_VERSION}-macos-universal.dmg"
+          image="${RUNNER_TEMP}/llm-test-studio-${ASSET_VERSION}.dmg.sparseimage"
+          mount="${RUNNER_TEMP}/llm-test-studio-${ASSET_VERSION}-mnt"
+          rm -rf "${image}" "${mount}"
+          app_kb="$(du -sk "${app}" | awk '{print $1}')"
+          image_mb="$(( app_kb * 2 / 1024 + 512 ))"
+          echo "app_kb=${app_kb} image_mb=${image_mb}"
           hdiutil create \
+            -size "${image_mb}m" \
+            -fs HFS+ \
             -volname "LLM Test Studio ${APP_VERSION}" \
-            -srcfolder build/bin/llm-test-studio.app \
+            -type SPARSE \
             -ov \
-            -format UDZO \
-            "release/llm-test-studio-${ASSET_VERSION}-macos-universal.dmg"
+            "${image}"
+          mkdir -p "${mount}"
+          hdiutil attach -nobrowse -mountpoint "${mount}" "${image}"
+          ditto "${app}" "${mount}/llm-test-studio.app"
+          sync
+          hdiutil detach "${mount}" || hdiutil detach -force "${mount}"
+          rm -rf "${mount}"
+          hdiutil convert "${image}" -format UDZO -ov -o "${dmg}"
+          if [[ ! -f "${dmg}" && -f "${dmg}.dmg" ]]; then
+            mv "${dmg}.dmg" "${dmg}"
+          fi
+          rm -f "${image}"
+          test -f "${dmg}"
+          hdiutil verify "${dmg}"
+          ls -lh "${zip}" "${dmg}"
 
       - name: Upload packaged assets
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7

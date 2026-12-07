@@ -1,6 +1,6 @@
 # Compatibility and data upgrades / 兼容性与数据升级
 
-## 待发布：全量接口兼容性套件
+## v2.1.0 全量接口兼容性套件
 
 桌面和 CLI 共用 `openai-chat` 连接下的显式 `responses.create` 操作。它沿用所选模型、凭据和网关前缀，发送原生 Responses 请求并解码 JSON 或 SSE；普通 Chat、`models.list` 和原生 Responses 连接仍按原规则处理。执行包含此操作的远程任务要求 runner 声明 `openai_chat_responses_create`。只执行原生 Responses 定义不需要这项新能力。
 

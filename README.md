@@ -21,7 +21,7 @@
   <img src="assets/readme/hero.svg" width="100%" alt="Reuse JSON test cases across model channels, then compare reports with token timing and SLA results">
 </p>
 
-`v2.0.0` adds 58 name-matched compatibility cases and 8 scenario suites, the MiniMax M4 built-in catalog, and complete Case-matrix exports. [v2.0.0 release notes](doc/releases/v2.0.0.md)
+`v2.1.0` runs all 58 name-matched compatibility cases as one selectable suite: 55 Chat Completions and 3 native Responses checks under the same model, gateway, and credential. The eight v2.0.0 suite IDs, members, and 10 input bindings keep resolving without migration; remote runs of the merged suite need the updated runner. [v2.1.0 release notes](doc/releases/v2.1.0.md)
 
 ## Desktop preview
 
