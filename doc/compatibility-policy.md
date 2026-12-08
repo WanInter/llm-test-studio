@@ -1,6 +1,6 @@
 # Compatibility and data upgrades / 兼容性与数据升级
 
-## 待发布：K3.1 Pro 渠道验收口径
+## v2.2.0 K3.1 Pro 渠道验收口径
 
 同名全量入口改为显式选择的 `openai-chat.named-compat.kimi-k3.1-pro`，不根据模型字符串启用。新版 Case 使用 `kimi31.named_compat.*` key 和独立 ID；v2.1.0 的 `named_compat.*` 定义及全量 Suite、v2.0.0 八个 Suite 仍按已发布身份解析，保留原检查、原输入和历史报告含义。只要相应旧工作区仍受支持，这些定义就不移除。使用 CLI 显式选旧 key 可复现旧口径。
 

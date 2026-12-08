@@ -21,7 +21,7 @@
   <img src="assets/readme/hero.svg" width="100%" alt="在不同模型渠道复用 JSON 测试用例，再对比报告中的 Token 时序和 SLA 结果">
 </p>
 
-`v2.1.0` 把 58 项按原名检索的接口兼容性 Case 合并为一个可选套件，同一模型、网关和凭据下执行 55 项 Chat Completions 和 3 项原生 Responses 检查。v2.0.0 八个套件的 ID、成员和 10 项输入绑定继续解析，无需迁移；远程运行合并后的套件需要更新 runner。 [v2.1.0 发布说明](doc/releases/v2.1.0.md)
+`v2.2.0` 把 58 项接口兼容性套件改为显式选择的 Kimi K3.1 Pro 渠道验收配置：55 项 Chat Completions 和 3 项原生 Responses 检查，全部步骤共 96 次 HTTP 交互，6 个必测媒体形态与单独核对的 OCR 并列，证据门禁把受阻步骤记为未验证而不是渠道失败。功能测试输入显示从套件继承的默认值，报告导出默认使用 `Waninter` 水印。v2.1.0 的套件和计划继续无需迁移即可解析；远程运行需要支持 `exchange_evidence_gate` 的 runner。 [v2.2.0 发布说明](doc/releases/v2.2.0.md)
 
 ## 桌面端预览
 

@@ -198,13 +198,13 @@ func TestProductionInitializerMigratesAndOpensReadModelsOnlyUnderInjectedRoot(t 
 	}
 	emptyBindings := len(catalogSnapshot.Channels)+len(catalogSnapshot.ChannelModels) == 0
 	validDefaultCounts := len(catalogSnapshot.Models) > 0 && len(catalogSnapshot.Plans) == wantPlans
-	validCatalogCounts := len(catalogSnapshot.TestCases) == 1413 && len(catalogSnapshot.Suites) == 122
+	validCatalogCounts := len(catalogSnapshot.TestCases) == 1414 && len(catalogSnapshot.Suites) == 122
 	validCatalog := catalogSnapshot.SchemaVersion == catalog.CurrentSnapshotSchemaVersion &&
 		emptyBindings && validDefaultCounts && validCatalogCounts
 	if !validCatalog {
 		t.Fatalf(
 			"initialized catalog cardinalities = models:%d channels:%d mappings:%d cases:%d suites:%d plans:%d, "+
-				"want 1413 file-backed cases and 122 scenario suites",
+				"want 1414 file-backed cases and 122 scenario suites",
 			len(catalogSnapshot.Models),
 			len(catalogSnapshot.Channels),
 			len(catalogSnapshot.ChannelModels),
@@ -224,9 +224,9 @@ func TestProductionInitializerMigratesAndOpensReadModelsOnlyUnderInjectedRoot(t 
 			runnable++
 		}
 	}
-	if runnable != 1091 || disabled != 210 || manual != 112 {
+	if runnable != 1092 || disabled != 210 || manual != 112 {
 		t.Fatalf(
-			"built-in case policy counts = runnable:%d disabled:%d manual:%d, want 1091/210/112",
+			"built-in case policy counts = runnable:%d disabled:%d manual:%d, want 1092/210/112",
 			runnable,
 			disabled,
 			manual,
@@ -302,9 +302,9 @@ func TestProductionInitializerLoadsBuiltInCasesFromFilesWithoutDatabaseImport(t 
 		t.Fatalf("second catalog snapshot: %v", err)
 	}
 
-	if len(firstSnapshot.TestCases) != 1413 || len(secondSnapshot.TestCases) != 1413 {
+	if len(firstSnapshot.TestCases) != 1414 || len(secondSnapshot.TestCases) != 1414 {
 		t.Fatalf(
-			"case counts across restart = %d/%d, want 1413/1413",
+			"case counts across restart = %d/%d, want 1414/1414",
 			len(firstSnapshot.TestCases),
 			len(secondSnapshot.TestCases),
 		)
