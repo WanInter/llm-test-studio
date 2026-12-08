@@ -6,7 +6,7 @@
 
 `evidence_gate` 是原生 Spec 可选字段；省略时保留原求值行为。`exchange` 区分必测失败与受阻；在单请求定义中，顶层 `source: request` 且 `failure_status: indeterminate` 的断言验证请求前提，前提不成立时不计渠道失败。`observation` 记录观察而不认证能力。远端仅在所选定义使用新字段时要求 `exchange_evidence_gate`。不更改 SQLite、旧报告内容或既有通过率字段。升级不需数据迁移；降级后旧程序不能运行依赖新 Case ID 或新判定字段的任务，请使用与旧版本匹配的目录和升级前的工作区备份。离线覆盖原 ID、用户覆盖、CLI 相对和绝对根路径、正常与受阻步骤混合、全量快速任务及两端统计。见[覆盖矩阵与运行说明](../data/cases/named-compat/coverage.md)。
 
-## K3.1 Pro 五项用例取消输出预算（v2.2.0 之后，2026-12-08）
+## v2.2.1 K3.1 Pro 五项用例取消输出预算（2026-12-08）
 
 `kimi31.named_compat.` 下的 `params_stop_array`、`params_stop_string`、`params_prompt_cache`、`params_prompt_cache_with_key`、`long_cache` 不再发送 `max_completion_tokens: 64`，共移除 11 处。K3.1 Pro 固定开启思考且推理 token 计入输出预算：2026-12-08 的渠道实测中，这些请求的推理占 20–64 token，预算在可见正文完成前耗尽，以 `length` 结束，而五项用例都要求正常结束或精确正文，结果随推理长度偶发失败，与被测的 stop 和缓存契约无关。
 

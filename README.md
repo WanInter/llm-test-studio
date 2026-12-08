@@ -21,7 +21,7 @@
   <img src="assets/readme/hero.svg" width="100%" alt="Reuse JSON test cases across model channels, then compare reports with token timing and SLA results">
 </p>
 
-`v2.2.0` runs the 58-case compatibility suite through an explicitly selected Kimi K3.1 Pro channel profile: 55 Chat Completions and 3 native Responses checks across 96 HTTP interactions, with the 6 required media shapes counted alongside a separate OCR check and evidence gates that report blocked steps as unverified instead of channel failures. Quick-test inputs now show inherited Suite defaults, and report exports default to the `Waninter` watermark. The v2.1.0 suite and plans keep resolving without migration; remote runs need a runner with `exchange_evidence_gate`. [v2.2.0 release notes](doc/releases/v2.2.0.md)
+`v2.2.1` removes the 64-token output budget from five Kimi K3.1 Pro compatibility cases (`params_stop_array`, `params_stop_string`, `params_prompt_cache`, `params_prompt_cache_with_key`, `long_cache`) so reasoning tokens can no longer end a run with `length` before the checked stop and cache behavior is reached. Case IDs, prompts, stop values, steps, assertions and the rest of the 58-case suite are unchanged; existing suites, plans and reports keep resolving without migration. [v2.2.1 release notes](doc/releases/v2.2.1.md)
 
 ## Desktop preview
 
