@@ -19,8 +19,7 @@
               "role": "user",
               "content": "Copy only the text inside these quotation marks, exactly, with no quotes, markdown or newlines: \"alpha|ENDMARK|omega\""
             }
-          ],
-          "max_completion_tokens": 64
+          ]
         }
       },
       "assertions": [
@@ -174,7 +173,6 @@
                     "content": "Copy only the text inside these quotation marks, exactly, with no quotes, markdown or newlines: \"alpha|ENDMARK|omega\""
                   }
                 ],
-                "max_completion_tokens": 64,
                 "stop": "|ENDMARK|"
               }
             }
@@ -189,7 +187,6 @@
                     "content": "Copy only the text inside these quotation marks, exactly, with no quotes, markdown or newlines: \"alpha|ENDMARK|omega\""
                   }
                 ],
-                "max_completion_tokens": 64,
                 "stop": 24
               }
             }

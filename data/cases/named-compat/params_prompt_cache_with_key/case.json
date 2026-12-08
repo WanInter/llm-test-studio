@@ -44,7 +44,6 @@
               }
             }
           ],
-          "max_completion_tokens": 64,
           "prompt_cache_key": {
             "$input": "prompt_cache_key"
           }

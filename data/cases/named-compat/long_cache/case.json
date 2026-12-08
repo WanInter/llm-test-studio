@@ -36,8 +36,7 @@
                 ]
               }
             }
-          ],
-          "max_completion_tokens": 64
+          ]
         }
       },
       "assertions": [

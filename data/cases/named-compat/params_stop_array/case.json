@@ -20,8 +20,7 @@
               "role": "user",
               "content": "Copy only the text inside these quotation marks, exactly, with no quotes, markdown or newlines: \"alpha|ENDMARK|omega\""
             }
-          ],
-          "max_completion_tokens": 64
+          ]
         }
       },
       "assertions": [
@@ -365,7 +364,6 @@
                     "content": "Copy only the text inside these quotation marks, exactly, with no quotes, markdown or newlines: \"alpha|ENDMARK|omega\""
                   }
                 ],
-                "max_completion_tokens": 64,
                 "stop": [
                   "|NEVER1|",
                   "|NEVER2|",
@@ -386,7 +384,6 @@
                     "content": "Copy only the text inside these quotation marks, exactly, with no quotes, markdown or newlines: \"alpha|ENDMARK|omega\""
                   }
                 ],
-                "max_completion_tokens": 64,
                 "stop": [
                   "a1",
                   "a2",
@@ -408,7 +405,6 @@
                     "content": "Copy only the text inside these quotation marks, exactly, with no quotes, markdown or newlines: \"alpha|ENDMARK|omega\""
                   }
                 ],
-                "max_completion_tokens": 64,
                 "stop": [
                   "界界界界界界界界界界aa"
                 ]
@@ -425,7 +421,6 @@
                     "content": "Copy only the text inside these quotation marks, exactly, with no quotes, markdown or newlines: \"alpha|ENDMARK|omega\""
                   }
                 ],
-                "max_completion_tokens": 64,
                 "stop": [
                   "界界界界界界界界界界aaa"
                 ]

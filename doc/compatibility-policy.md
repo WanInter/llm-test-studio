@@ -6,6 +6,13 @@
 
 `evidence_gate` 是原生 Spec 可选字段；省略时保留原求值行为。`exchange` 区分必测失败与受阻；在单请求定义中，顶层 `source: request` 且 `failure_status: indeterminate` 的断言验证请求前提，前提不成立时不计渠道失败。`observation` 记录观察而不认证能力。远端仅在所选定义使用新字段时要求 `exchange_evidence_gate`。不更改 SQLite、旧报告内容或既有通过率字段。升级不需数据迁移；降级后旧程序不能运行依赖新 Case ID 或新判定字段的任务，请使用与旧版本匹配的目录和升级前的工作区备份。离线覆盖原 ID、用户覆盖、CLI 相对和绝对根路径、正常与受阻步骤混合、全量快速任务及两端统计。见[覆盖矩阵与运行说明](../data/cases/named-compat/coverage.md)。
 
+## K3.1 Pro 五项用例取消输出预算（v2.2.0 之后，2026-12-08）
+
+`kimi31.named_compat.` 下的 `params_stop_array`、`params_stop_string`、`params_prompt_cache`、`params_prompt_cache_with_key`、`long_cache` 不再发送 `max_completion_tokens: 64`，共移除 11 处。K3.1 Pro 固定开启思考且推理 token 计入输出预算：2026-12-08 的渠道实测中，这些请求的推理占 20–64 token，预算在可见正文完成前耗尽，以 `length` 结束，而五项用例都要求正常结束或精确正文，结果随推理长度偶发失败，与被测的 stop 和缓存契约无关。
+
+沿用 v2.2.0 已发布 Case 的身份、提示、stop 取值、工作流步骤、全部断言及 Suite 引用，只影响新运行的内置定义；`max_tokens*` 与 `params_prompt_cache_key` 等以小预算为测试对象的用例不变。用户覆盖、冻结快照及历史报告不回写或重算；Case 文件、CLI、runner 协议和数据库格式不变，无迁移、弃用或移除安排。降级使用旧版带预算的定义，无需数据转换。离线回归覆盖内置目录加载与 `kimi31_named_parameters_test.go` 的请求取值和判定；另以 CLI 对一个 K3.1 Pro 渠道实跑这五项一次，均以 `stop` 结束并通过，单次结果不代表其他渠道。
+
+
 ## v2.1.0 全量接口兼容性套件
 
 桌面和 CLI 共用 `openai-chat` 连接下的显式 `responses.create` 操作。它沿用所选模型、凭据和网关前缀，发送原生 Responses 请求并解码 JSON 或 SSE；普通 Chat、`models.list` 和原生 Responses 连接仍按原规则处理。执行包含此操作的远程任务要求 runner 声明 `openai_chat_responses_create`。只执行原生 Responses 定义不需要这项新能力。
