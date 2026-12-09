@@ -1,6 +1,6 @@
 # Kimi-Waninter-接口兼容性 · 全量测试
 
-在功能测试中选择此套件，将待验收渠道绑定到 **Kimi K3.1 Pro**。这是显式选择的测试配置，不会根据模型名推断上游身份或自动换规则。58 项仍按原顺序运行，55 项 Chat、3 项原生 Responses；全部步骤执行时共 96 次 HTTP 交互。章末的百万 token 边界不在全量套件中。
+在功能测试中选择此套件，将待验收渠道绑定到 **Kimi K3.1 Pro**。这是显式选择的测试配置，不会根据模型名推断上游身份或自动换规则。**58 项全部必测**，55 项 Chat、3 项原生 Responses；全部步骤执行时共 96 次 HTTP 交互。章末的百万 token 边界不在全量套件中。
 
 ## 读结果
 
@@ -9,12 +9,14 @@
 | `channel.media` | 6 | 图片、视频、音频各测公网 HTTPS 和 Base64。**必须 6/6** 才达到渠道双形态要求。不可用或未运行的必测项不从分母扣除。 |
 | `channel.ocr` | 1 | 单独核对 OCR；不能用它补一个未通过的媒体形态。 |
 | `kimi.contract` | 32 | 对照 K3.1 Pro 对应端点的固定参数、结构化输出、工具及预算规则。负例通过表示输入按预期被拒绝。具体生成内容仅针对本夹具。 |
-| `channel.compatibility`、`channel.cache` | 7 + 3 | 原消息/流式兼容用例与冷读后重放的命中实验。一次未命中不能证明服务从不缓存。 |
-| `observation` | 9 | 保留请求和服务响应，不因 HTTP 200 计能力通过，也不因不支持该扩展计 Kimi 契约失败。缺少指纹证据时为未验证。 |
+| `channel.compatibility` | 16 | 7 项消息与流式兼容性，加上 5 项 Chat 参数、会话标识、响应指纹、后台流与压缩产物。这 9 项按渠道要求验收；扩展未获支持也计渠道失败。 |
+| `channel.cache` | 3 | 冷读后重放，检查本次是否命中。一次未命中不能证明服务从不缓存。 |
 
 看导出报告时，用 `entries[].cases[].key` 和 `case_id` 对应 `request_results[]`。按 `observation.exchanges[].step` 查看原始请求形态、地址、响应和状态，再看 `verification.assertions` 的来源与 JSON Pointer。只看末次 HTTP 状态不足以判定多步测试。报告中的「已验证通过率」与「通过 / 必测」是两种口径：如媒体三项通过、两项失败、一项证据不足，双形态要求是 **3/6**，不是 3/5。
 
-新版定义显式使用 `evidence_gate`。计分项遇到鉴权、限流、5xx、网络故障或已确认的夹具故障时，受影响步骤未验证；其他步骤已证实的失败仍保留。单请求媒体用例先验证调用者实际提交的请求形态，例如 URL 栏填了 data URI 时不具备公网 URL 测试前提。普通 400/422 不是环境豁免。预期参数拒绝需要结构化字段证据，不能用错误的参数、401 或 500 凑成负例。观察项在得到响应时记录观察，没有取得有效证据时记未验证，不给契约项加分。
+全套使用 `evidence_gate: exchange`。遇到鉴权、限流、5xx、网络故障或已确认的夹具故障时，受影响步骤未验证；用例仍在必测分母内，其他步骤已证实的失败也保留。单请求媒体用例先验证调用者实际提交的请求形态，例如 URL 栏填了 data URI 时不具备公网 URL 测试前提。普通 400/422 不是环境豁免。预期参数拒绝需要字段证据，不能用错误的参数、401 或 500 凑成负例。
+
+五个渠道采样参数用例不再发送 `max_completion_tokens: 32`，避免推理消耗小预算后没有可见回复；实际 token 用量可能增加。合法取值用例验证请求被接纳并产生完整的 Chat 回复，不验证采样分布或生成可复现性。
 
 ## 变更与旧样本
 
@@ -45,15 +47,15 @@
 | `params_stop_string` | 保持无 stop 的完整基准 → 设置字符串后精确返回前缀、标记不泄露 → 数值错类型的字段拒绝 | 原 `alpha\|ENDMARK\|omega` → `alpha`，错型 400。 |
 | `params_stop_array` | 旧 5 项负例 → 5 项合法且精确截断，6 个短串拒绝；另测 `界`×10 + `aa` / `aaa`（32/33 个 UTF-8 字节） | 原四项截断成功、五个短串 200；不是六项或 33 字节的证据，新边界待实测。 |
 | `params_reasoning_effort` | 可绑定单一档位 → 省略、`low/high/max` 分别接纳，未知字符串和数值拒绝 | 原有 `low` 成功、未知枚举 400；其余待实测。接受省略不证明后端内部真的用了默认 `max`。 |
-| `params_min_p`、`params_top_k`、`params_repetition_penalty` | 保留各值及交互，去掉非 Kimi 范围的通过/拒绝硬断言 | `min_p=-0.01/1.01`、`top_k=-2`、`repetition_penalty=0` 被接纳；不能据此判定字段生效或被忽略。 |
-| `params_logit_bias`、`params_seed` | 保留对象/整数及无效形态；仅观察 | 原对象被拒，`seed=42` 为 200/32 tokens/`length`，`0.5` 为 400；不能证明确定性或分词器行为。 |
+| `params_min_p`、`params_top_k`、`params_repetition_penalty` | 渠道须接纳用例中的合法取值，并以指向被测参数的错误拒绝越界值 | `min_p=-0.01/1.01`、`top_k=-2`、`repetition_penalty=0` 被接纳；不能据此判定字段生效或被忽略。 |
+| `params_logit_bias`、`params_seed` | 渠道须接纳 bias 对象和整数 seed，分别拒绝数组和非整数 seed | 原对象被拒，`seed=42` 为 200/32 tokens/`length`，`0.5` 为 400；不能证明确定性或分词器行为。 |
 | `tool_choice_function` | 强制命名调用成功 → 始终思考模型正确拒绝该对象；不改成 `required` | 原 400 明确指向 `tool_choice`。正确拒绝不表示支持强制命名函数。 |
 | `json_schema_strict`、`json_schema_strict_with_no_additional` | 两个合法 schema 均须输出原始 JSON，检查 `item=apricot`、整数 `count=12`。省略 `additionalProperties` 可有可无额外键；显式 `false` 禁止额外键。另以非对象 schema 作真负例 | 两个合法请求原均 200、`stop`、正确字段；不要求省略时必须返回额外键。无效 schema 的新负例待实测。 |
 | `params_prompt_cache_key` | 字符串接纳与数值字段拒绝；移除对短回复必须 `stop` 的要求 | 原字符串为 200、`OK`、32 tokens、`length`；数值为 400。键类型正确不证明缓存命中。 |
 | `params_prompt_cache`、`params_prompt_cache_with_key`、`long_cache` | 保留相同已渲染请求的冷读、重放和真实计量；阈值分别 1024、1024、8192 cached tokens | 旧重放分别为 3968、3968、11648，首轮均为 0；不证明 TTL 或键带来收益。 |
 | `tool_namespace` | 继续作为 Responses 正例，要求同一 `function_call` 项有正确的 `fixture_registry`、`lookup_label`、非空 `call_id` 和 `label=cerulean` | 原 400 声称函数名无效。这项**仍是失败**，不能定位拒绝层。 |
-| `responses_background`、`params_compact_type` | 保留 `background:true,stream:true` 和 `compaction_trigger` 原生请求、事件与响应，降为扩展观察 | 旧分别 400 `not_supported` / `invalid_input`。Kimi 未承诺这些 OpenAI 扩展。 |
-| `openai_sdk_fingerprint`、`params_conversation_request_id` | 指纹有效也只记观察，缺失记未验证；会话标识仅记录 | 原指纹缺失；带会话字段获得回答不证明身份、透传或存储。 |
+| `responses_background`、`params_compact_type` | 后台流须成功完成并返回后台标识；压缩须成功完成，且同一 `compaction` 条目含非空密文 | 旧分别 400 `not_supported` / `invalid_input`。这两项按渠道扩展要求计分。 |
+| `openai_sdk_fingerprint`、`params_conversation_request_id` | 成功响应须包含非空字符串指纹，成功响应里缺失或空白计失败；带会话标识的请求须取得有效 Chat 回复 | 原指纹缺失；带会话字段获得回答不证明身份、透传或存储。 |
 | `reasoning_tool_history` | 移除 DeepSeek `thinking` 开关，按 Kimi 方式完整回传首轮 assistant 消息、工具结果和调用 ID | 原 DeepSeek 形状在本渠道通过；不据此给新版形状补记通过。 |
 | `normal`、`normal2`、`multi_system`、`multi_turn`、`system_only`、`stream_last_chunk`、`stream_usage_repeated` | 保留通用对话、历史回放与 SSE 帧级证据，按渠道兼容夹具验收 | 原七项通过；不代表测过其他输入形状。 |
 | `json_object`、`json_object2`、`json_schema`、`tool_calling1..4`、`tool_choice_none1..4`、`tool_choice_required1..4` | 保留 JSON 业务值，以及默认/auto、none、required 的工具名、实参、调用/禁止调用和流式终态等原有正向语义 | 这些原用例通过；不证明所有模型或所有提示都产生相同内容。 |

@@ -3,15 +3,15 @@
   "id": "d42e0539-1bd6-4235-b49b-853676b47d16",
   "key": "kimi31.named_compat.params_seed",
   "name": "params_seed",
-  "description": "T1/T2 · Kimi K3.1 Pro Chat 观察项：请求定义未承诺 seed；保留各步提交值和原始响应，不由 HTTP 状态推断模型支持、忽略、生效或可复现性。参考（2026-12-08）：https://platform.kimi.ai/docs/api/chat.md",
-  "dimension": "observation",
+  "description": "T1/T2 · Kimi-Waninter 渠道对 Kimi K3.1 Pro Chat 的兼容要求（沿用旧同名用例），不是 Kimi 官方承诺：接纳整数 42 并完成回复，拒绝非整数 0.5。不验证随机种子是否生效或能否复现输出。",
+  "dimension": "channel.compatibility",
   "enabled": true,
   "default": false,
   "severity": "normal",
   "execution_mode": "automatic",
   "definitions": {
     "openai-chat": {
-      "evidence_gate": "observation",
+      "evidence_gate": "exchange",
       "inputs": {},
       "request": {
         "body": {
@@ -21,11 +21,139 @@
               "content": "Reply with exactly OK, without any other text."
             }
           ],
-          "max_completion_tokens": 32,
           "seed": 42
         }
       },
-      "assertions": [],
+      "assertions": [
+        {
+          "id": "no_protocol_issues",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "step_0_http",
+          "source": "requests",
+          "pointer": "/0/http_status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "step_0_no_error",
+          "any": [
+            {
+              "id": "step_0_error_absent",
+              "source": "requests",
+              "pointer": "/0/response/error",
+              "operator": "not_exists"
+            },
+            {
+              "id": "step_0_error_null",
+              "source": "requests",
+              "pointer": "/0/response/error",
+              "operator": "type",
+              "value": "null"
+            }
+          ]
+        },
+        {
+          "id": "step_0_choices_array",
+          "source": "requests",
+          "pointer": "/0/response/choices",
+          "operator": "type",
+          "value": "array"
+        },
+        {
+          "id": "step_0_one_choice",
+          "source": "requests",
+          "pointer": "/0/response/choices",
+          "operator": "length_equals",
+          "value": 1
+        },
+        {
+          "id": "step_0_assistant_role",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/role",
+          "operator": "equals",
+          "value": "assistant"
+        },
+        {
+          "id": "step_0_success_finish",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/finish_reason",
+          "operator": "equals",
+          "value": "stop"
+        },
+        {
+          "id": "step_0_text_present",
+          "source": "requests",
+          "pointer": "/0/response/choices/0/message/content",
+          "operator": "regex",
+          "value": "\\S"
+        },
+        {
+          "id": "step_1_http",
+          "source": "requests",
+          "pointer": "/1/http_status",
+          "operator": "in",
+          "value": [
+            400,
+            422
+          ]
+        },
+        {
+          "id": "step_1_error_object",
+          "source": "requests",
+          "pointer": "/1/response/error",
+          "operator": "type",
+          "value": "object"
+        },
+        {
+          "id": "step_1_param_error",
+          "any": [
+            {
+              "id": "step_1_error_param",
+              "source": "requests",
+              "pointer": "/1/response/error/param",
+              "operator": "equals",
+              "value": "seed"
+            },
+            {
+              "id": "step_1_param_from_message",
+              "all": [
+                {
+                  "id": "step_1_no_named_param",
+                  "any": [
+                    {
+                      "id": "step_1_error_param_absent",
+                      "source": "requests",
+                      "pointer": "/1/response/error/param",
+                      "operator": "not_exists"
+                    },
+                    {
+                      "id": "step_1_error_param_unknown",
+                      "source": "requests",
+                      "pointer": "/1/response/error/param",
+                      "operator": "in",
+                      "value": [
+                        null,
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "step_1_error_message",
+                  "source": "requests",
+                  "pointer": "/1/response/error/message",
+                  "operator": "regex",
+                  "value": "(?i)(?:^(?:field\\s+)?[\"'`]?seed[\"'`]?(?:\\s|:|\\[)|^json: cannot unmarshal [^\\n]+ into Go struct field (?:[A-Za-z0-9_]+\\.)*seed of type )"
+                }
+              ]
+            }
+          ]
+        }
+      ],
       "workflow": {
         "mode": "sequence",
         "steps": [
@@ -39,7 +167,6 @@
                     "content": "Reply with exactly OK, without any other text."
                   }
                 ],
-                "max_completion_tokens": 32,
                 "seed": 0.5
               }
             }

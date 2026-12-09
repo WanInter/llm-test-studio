@@ -132,7 +132,7 @@ func runNamedCompatibility(t *testing.T, repository Catalog, full domain.Suite, 
 					t.Error("background request lost stream=true")
 				}
 				w.Header().Set("Content-Type", "text/event-stream")
-				io.WriteString(w, "data: "+`{"type":"response.created","response":{"id":"r1"}}`+"\n\n")
+				io.WriteString(w, "data: "+`{"type":"response.created","response":{"id":"r1","background":true}}`+"\n\n")
 				io.WriteString(w, "data: "+`{"type":"response.completed","response":{"id":"r1",`+
 					`"background":true,"status":"completed","output":[{"type":"message",`+
 					`"content":[{"type":"output_text","text":"BLUE"}]}]}}`+"\n\n")
@@ -184,6 +184,9 @@ func runNamedCompatibility(t *testing.T, repository Catalog, full domain.Suite, 
 		if err != nil {
 			t.Fatal(err)
 		}
+		if current && (c.Dimension == "observation" || spec.EvidenceGate != testspec.GateExchange) {
+			t.Fatalf("%s must be scored: dimension=%s evidence_gate=%s", c.Key, c.Dimension, spec.EvidenceGate)
+		}
 		wantExchanges[c.ID] = 1
 		if spec.Workflow != nil {
 			wantExchanges[c.ID] += len(spec.Workflow.Steps)
@@ -197,6 +200,9 @@ func runNamedCompatibility(t *testing.T, repository Catalog, full domain.Suite, 
 	}, func(result runs.ResultDraft) error {
 		if seen[result.CaseID] || result.Observation == nil || len(result.Observation.Exchanges) == 0 {
 			return fmt.Errorf("duplicate or unexecuted case %s", result.CaseID)
+		}
+		if current && result.Verification.Status == testspec.VerdictNotApplicable {
+			return fmt.Errorf("required case %s returned observation only", byID[result.CaseID])
 		}
 		seen[result.CaseID] = true
 		path := protocol.OpenAIChatPath
@@ -213,11 +219,7 @@ func runNamedCompatibility(t *testing.T, repository Catalog, full domain.Suite, 
 			if result.Observation.Protocol != protocol.OpenAIResponses {
 				return fmt.Errorf("Responses case %s reported protocol %s", result.CaseID, result.Observation.Protocol)
 			}
-			want := testspec.VerdictPassed
-			if current && name != "tool_namespace" {
-				want = testspec.VerdictNotApplicable
-			}
-			if result.Verification.Status != want {
+			if result.Verification.Status != testspec.VerdictPassed {
 				return fmt.Errorf("Responses case %s: %s", result.CaseID, result.Verification.Status)
 			}
 		}

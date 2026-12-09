@@ -3,15 +3,15 @@
   "id": "f99cd16d-fcd1-4b71-be42-024f6d01249c",
   "key": "kimi31.named_compat.openai_sdk_fingerprint",
   "name": "openai_sdk_fingerprint",
-  "description": "T1 · 仅观察 Chat 响应中的 system_fingerprint。缺失、null 或空白记为证据不足；即使记录到非空字符串，也不是能力通过，不据此判断 SDK 客户端、上游厂商或模型身份。",
-  "dimension": "observation",
+  "description": "T1 · Waninter 渠道契约：Chat 请求必须正常完成并回答 BLUE，且 system_fingerprint 必须是非空白字符串；不据此判断 SDK 客户端、上游厂商或模型身份。",
+  "dimension": "channel.compatibility",
   "enabled": true,
   "default": false,
   "severity": "normal",
   "execution_mode": "automatic",
   "definitions": {
     "openai-chat": {
-      "evidence_gate": "observation",
+      "evidence_gate": "exchange",
       "inputs": {},
       "request": {
         "body": {
@@ -25,11 +25,36 @@
       },
       "assertions": [
         {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "answer",
+          "source": "text",
+          "operator": "equals",
+          "transform": "trim",
+          "value": "BLUE"
+        },
+        {
+          "id": "completion",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/choices/0/finish_reason",
+          "value": "stop"
+        },
+        {
           "id": "fingerprint_observed",
           "source": "response",
           "operator": "non_empty",
           "transform": "trim",
-          "failure_status": "indeterminate",
           "pointer": "/system_fingerprint"
         }
       ]

@@ -3,15 +3,15 @@
   "id": "66ec3740-2696-46a3-9212-cf033ea9c793",
   "key": "kimi31.named_compat.params_compact_type",
   "name": "params_compact_type",
-  "description": "T1 · K3.1 Pro Responses 扩展观察：保留 compaction_trigger 输入并记录响应。原生文档未定义此输入类型，不要求返回 compaction 或密文，也不测试独立 /responses/compact 路径。来源（2026-12-08）：https://platform.kimi.ai/docs/api/responses.md。",
-  "dimension": "observation",
+  "description": "T1 · Waninter 渠道契约：Responses 请求以 compaction_trigger 结尾，完成时必须返回含非空白 encrypted_content 字符串的 compaction 条目；不覆盖独立 /responses/compact 路径。Kimi 原生文档未定义此输入类型（2026-12-09）：https://platform.kimi.ai/docs/api/responses.md。",
+  "dimension": "channel.compatibility",
   "enabled": true,
   "default": false,
   "severity": "normal",
   "execution_mode": "automatic",
   "definitions": {
     "openai-responses": {
-      "evidence_gate": "observation",
+      "evidence_gate": "exchange",
       "inputs": {},
       "request": {
         "body": {
@@ -27,11 +27,53 @@
           "store": false
         }
       },
-      "assertions": []
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "status",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "completed"
+        },
+        {
+          "id": "compacted",
+          "source": "response",
+          "pointer": "/output",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "compaction_type",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/type",
+              "value": "compaction"
+            },
+            {
+              "id": "ciphertext",
+              "source": "item",
+              "operator": "non_empty",
+              "transform": "trim",
+              "pointer": "/encrypted_content"
+            }
+          ]
+        }
+      ]
     },
     "openai-chat": {
       "operation": "responses.create",
-      "evidence_gate": "observation",
+      "evidence_gate": "exchange",
       "inputs": {},
       "request": {
         "body": {
@@ -47,7 +89,49 @@
           "store": false
         }
       },
-      "assertions": []
+      "assertions": [
+        {
+          "id": "http",
+          "source": "http.status",
+          "operator": "equals",
+          "value": 200
+        },
+        {
+          "id": "protocol",
+          "source": "issues",
+          "operator": "length_equals",
+          "value": 0
+        },
+        {
+          "id": "status",
+          "source": "response",
+          "operator": "equals",
+          "pointer": "/status",
+          "value": "completed"
+        },
+        {
+          "id": "compacted",
+          "source": "response",
+          "pointer": "/output",
+          "each_mode": "any",
+          "each": [
+            {
+              "id": "compaction_type",
+              "source": "item",
+              "operator": "equals",
+              "pointer": "/type",
+              "value": "compaction"
+            },
+            {
+              "id": "ciphertext",
+              "source": "item",
+              "operator": "non_empty",
+              "transform": "trim",
+              "pointer": "/encrypted_content"
+            }
+          ]
+        }
+      ]
     }
   }
 }

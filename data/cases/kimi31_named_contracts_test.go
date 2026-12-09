@@ -284,84 +284,170 @@ func TestKimi31NamedNamespaceRequiresOneCompleteCallItem(t *testing.T) {
 	}
 }
 
-func TestKimi31NamedExtensionsOnlyObserveResponses(t *testing.T) {
-	const backgroundStream = `event: response.created
-data: {"type":"response.created","response":{"id":"resp_fixture","status":"in_progress","background":true}}
+const namedBlueChoice = `"choices":[{"message":{"role":"assistant","content":"BLUE"},"finish_reason":"stop"}]`
 
-event: response.completed
-data: {"type":"response.completed","response":{"id":"resp_fixture","status":"completed","background":true}}
-
-`
+func TestKimi31NamedFingerprintRequiresNonblankString(t *testing.T) {
 	for _, sample := range []struct {
-		name, pointer string
-		want          any
-		reply         namedContractReply
+		name, body string
+		status     int
+		passed     bool
 	}{
 		{
-			name: "responses_background", pointer: "/background", want: true,
-			reply: namedContractReply{status: 200, body: backgroundStream, sse: true},
+			name: "actual fingerprint", status: 200, passed: true,
+			body: `{` + namedBlueChoice + `,"system_fingerprint":"fp_fixture"}`,
 		},
-		{
-			name: "params_compact_type", pointer: "/input/1/type", want: "compaction_trigger",
-			reply: namedContractReply{status: 200, body: `{"status":"completed","output":[` +
-				`{"type":"compaction","encrypted_content":"fixture"}]}`},
-		},
+		{name: "rejected", status: 400, body: `{"error":{"message":"unsupported"}}`},
+		{name: "no Chat answer", status: 200, body: `{"system_fingerprint":"fp_fixture"}`},
+		{name: "missing", status: 200, body: `{` + namedBlueChoice + `}`},
+		{name: "null", status: 200, body: `{` + namedBlueChoice + `,"system_fingerprint":null}`},
+		{name: "empty", status: 200, body: `{` + namedBlueChoice + `,"system_fingerprint":""}`},
+		{name: "whitespace", status: 200, body: `{` + namedBlueChoice + `,"system_fingerprint":" \t"}`},
+		{name: "number", status: 200, body: `{` + namedBlueChoice + `,"system_fingerprint":7}`},
 	} {
-		for _, mode := range []domain.Protocol{domain.ProtocolOpenAIChat, domain.ProtocolOpenAIResponses} {
-			t.Run(sample.name+"/"+string(mode), func(t *testing.T) {
-				for _, reply := range []namedContractReply{
-					sample.reply, {status: 400, body: `{"error":{"message":"unsupported extension"}}`},
-				} {
-					result := runNamedContract(t, sample.name, mode, reply)
-					assertNamedObservationOnly(t, result)
-					exchange := result.Observation.Exchanges[0]
-					if exchange.Path != "/v1/responses" {
-						t.Fatalf("request path = %q", exchange.Path)
-					}
-					assertNamedRequest(t, exchange, sample.pointer, sample.want)
-					if sample.name == "responses_background" {
-						assertNamedRequest(t, exchange, "/stream", true)
-					}
-					if reply.sse && len(exchange.Events) != 2 {
-						t.Fatalf("expected two recorded SSE events, got %+v", exchange.Events)
-					}
+		t.Run(sample.name, func(t *testing.T) {
+			result := runNamedContract(
+				t, "openai_sdk_fingerprint", domain.ProtocolOpenAIChat,
+				namedContractReply{status: sample.status, body: sample.body},
+			)
+			assertNamedCompatibilityVerdict(t, result, sample.passed)
+		})
+	}
+}
+
+func TestKimi31NamedConversationRequiresChatCompletion(t *testing.T) {
+	for _, sample := range []struct {
+		name, body string
+		status     int
+		passed     bool
+	}{
+		{name: "answered", status: 200, body: `{` + namedBlueChoice + `}`, passed: true},
+		{name: "rejected", status: 400, body: `{"error":{"message":"unsupported extension"}}`},
+		{name: "acknowledged only", status: 200, body: `{"conversation_request_id":"named-compat-trace-01"}`},
+		{name: "wrong answer", status: 200, body: `{` + strings.Replace(namedBlueChoice, "BLUE", "RED", 1) + `}`},
+		{name: "truncated", status: 200, body: `{` + strings.Replace(namedBlueChoice, `"stop"`, `"length"`, 1) + `}`},
+	} {
+		t.Run(sample.name, func(t *testing.T) {
+			result := runNamedContract(
+				t, "params_conversation_request_id", domain.ProtocolOpenAIChat,
+				namedContractReply{status: sample.status, body: sample.body},
+			)
+			assertNamedCompatibilityVerdict(t, result, sample.passed)
+			assertNamedRequest(
+				t, result.Observation.Exchanges[0], "/conversation_request_id", "named-compat-trace-01",
+			)
+		})
+	}
+}
+
+func TestKimi31NamedResponsesBackgroundRequiresCompletedBackgroundStream(t *testing.T) {
+	const created = "event: response.created\n" +
+		`data: {"type":"response.created","response":{"id":"resp_fixture","status":"in_progress","background":true}}` +
+		"\n\n"
+	const terminal = `{"id":"resp_fixture","status":"completed","background":true,"output":[` +
+		`{"type":"message","role":"assistant","content":[{"type":"output_text","text":"BLUE"}]}]}`
+	const completed = "event: response.completed\n" +
+		`data: {"type":"response.completed","response":` + terminal + "}\n\n"
+	for _, mode := range []domain.Protocol{domain.ProtocolOpenAIChat, domain.ProtocolOpenAIResponses} {
+		for _, sample := range []struct {
+			name   string
+			reply  namedContractReply
+			passed bool
+		}{
+			{
+				name: "background stream", passed: true,
+				reply: namedContractReply{status: 200, body: created + completed, sse: true},
+			},
+			{
+				name:  "rejected",
+				reply: namedContractReply{status: 400, body: `{"error":{"message":"unsupported extension"}}`},
+			},
+			{name: "JSON only", reply: namedContractReply{status: 200, body: terminal}},
+			{name: "created only", reply: namedContractReply{status: 200, body: created, sse: true}},
+			{name: "foreground stream", reply: namedContractReply{
+				status: 200, sse: true,
+				body: strings.ReplaceAll(created+completed, `"background":true`, `"background":false`),
+			}},
+			{name: "foreground creation", reply: namedContractReply{
+				status: 200, sse: true,
+				body: strings.Replace(created, `"background":true`, `"background":false`, 1) + completed,
+			}},
+			{name: "missing terminal flag", reply: namedContractReply{
+				status: 200, sse: true,
+				body: created + strings.Replace(completed, `,"background":true`, "", 1),
+			}},
+			{name: "mismatched IDs", reply: namedContractReply{
+				status: 200, body: created + strings.Replace(completed, "resp_fixture", "resp_other", 1), sse: true,
+			}},
+			{name: "missing answer", reply: namedContractReply{
+				status: 200, body: created + strings.Replace(completed, `"BLUE"`, `""`, 1), sse: true,
+			}},
+		} {
+			t.Run(string(mode)+"/"+sample.name, func(t *testing.T) {
+				result := runNamedContract(t, "responses_background", mode, sample.reply)
+				assertNamedCompatibilityVerdict(t, result, sample.passed)
+				exchange := result.Observation.Exchanges[0]
+				if exchange.Path != "/v1/responses" {
+					t.Fatalf("request path = %q", exchange.Path)
 				}
+				assertNamedRequest(t, exchange, "/background", true)
+				assertNamedRequest(t, exchange, "/stream", true)
 			})
 		}
 	}
-	for _, reply := range []namedContractReply{
-		{status: 200, body: `{"choices":[{"message":{"content":"BLUE"},"finish_reason":"stop"}]}`},
-		{status: 400, body: `{"error":{"message":"unsupported extension"}}`},
-	} {
-		result := runNamedContract(t, "params_conversation_request_id", domain.ProtocolOpenAIChat, reply)
-		assertNamedObservationOnly(t, result)
-		assertNamedRequest(
-			t, result.Observation.Exchanges[0], "/conversation_request_id", "named-compat-trace-01",
-		)
-	}
 }
 
-func TestKimi31NamedFingerprintMissingRemainsEvidenceGap(t *testing.T) {
-	for _, fields := range []string{"", `,"system_fingerprint":null`, `,"system_fingerprint":"  "`, `,"system_fingerprint":7`} {
-		reply := namedContractReply{status: 200, body: `{"model":"kimi-k3.1-pro","choices":[]` + fields + `}`}
-		result := runNamedContract(t, "openai_sdk_fingerprint", domain.ProtocolOpenAIChat, reply)
-		if !testspec.HasEvidenceGap(result.Verdict) {
-			t.Fatalf("fields %q should not prove identity or fingerprint presence: %+v", fields, result.Verdict)
+func TestKimi31NamedResponsesCompactionRequiresEncryptedOutputItem(t *testing.T) {
+	const item = `{"type":"compaction","encrypted_content":"fixture"}`
+	wrap := func(items string) string { return `{"status":"completed","output":[` + items + `]}` }
+	for _, mode := range []domain.Protocol{domain.ProtocolOpenAIChat, domain.ProtocolOpenAIResponses} {
+		for _, sample := range []struct {
+			name, body string
+			status     int
+			passed     bool
+		}{
+			{name: "compaction after reasoning", status: 200, body: wrap(`{"type":"reasoning"},` + item), passed: true},
+			{name: "rejected", status: 400, body: `{"error":{"message":"unsupported extension"}}`},
+			{name: "empty output", status: 200, body: wrap("")},
+			{
+				name: "ordinary message", status: 200,
+				body: wrap(`{"type":"message","content":[{"type":"output_text","text":"BLUE"}]}`),
+			},
+			{name: "wrong item type", status: 200, body: wrap(strings.Replace(item, `"compaction"`, `"reasoning"`, 1))},
+			{name: "blank ciphertext", status: 200, body: wrap(strings.Replace(item, `"fixture"`, `" "`, 1))},
+			{name: "numeric ciphertext", status: 200, body: wrap(strings.Replace(item, `"fixture"`, `3`, 1))},
+			{
+				name: "separate items", status: 200,
+				body: wrap(`{"type":"compaction"},{"type":"reasoning","encrypted_content":"fixture"}`),
+			},
+			{name: "incomplete", status: 200, body: strings.Replace(wrap(item), `"completed"`, `"incomplete"`, 1)},
+		} {
+			t.Run(string(mode)+"/"+sample.name, func(t *testing.T) {
+				result := runNamedContract(
+					t,
+					"params_compact_type",
+					mode,
+					namedContractReply{status: sample.status, body: sample.body},
+				)
+				assertNamedCompatibilityVerdict(t, result, sample.passed)
+				exchange := result.Observation.Exchanges[0]
+				if exchange.Path != "/v1/responses" {
+					t.Fatalf("request path = %q", exchange.Path)
+				}
+				assertNamedRequest(t, exchange, "/input/1/type", "compaction_trigger")
+				assertNamedRequest(t, exchange, "/store", false)
+			})
 		}
 	}
-	reply := namedContractReply{status: 200, body: `{"model":"kimi-k3.1-pro","system_fingerprint":"fp_fixture"}`}
-	result := runNamedContract(t, "openai_sdk_fingerprint", domain.ProtocolOpenAIChat, reply)
-	assertNamedObservationOnly(t, result)
-	if !strings.Contains(string(result.Observation.Exchanges[0].Response), `"system_fingerprint":"fp_fixture"`) {
-		t.Fatal("fingerprint missing from recorded response")
-	}
 }
 
-func assertNamedObservationOnly(t *testing.T, result testspec.Result) {
+func assertNamedCompatibilityVerdict(t *testing.T, result testspec.Result, passed bool) {
 	t.Helper()
-	observed := result.Verdict.Status == testspec.VerdictNotApplicable
-	if !observed || len(result.Verdict.Assertions) != 0 {
-		t.Fatalf("extension produced a scored verdict: %+v", result.Verdict)
+	want := testspec.VerdictFailed
+	if passed {
+		want = testspec.VerdictPassed
+	}
+	if result.Verdict.Status != want {
+		t.Fatalf("verdict = %s, want %s: %+v", result.Verdict.Status, want, result.Verdict)
 	}
 }
 

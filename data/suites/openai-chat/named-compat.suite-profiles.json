@@ -8,7 +8,7 @@
       "key": "openai-chat.named-compat.kimi-k3.1-pro",
       "name": "Kimi-Waninter-接口兼容性 · 全量测试",
       "protocol": "openai-chat",
-      "description": "Kimi K3.1 Pro 专项：按独立步骤核验渠道媒体双形态、Kimi 开放平台契约及观察项。58 个用例共用所选模型和网关；百万 token 请求上界需单独显式测试。",
+      "description": "58 项全部必测：验收 Kimi K3.1 Pro 开放平台契约，以及渠道的媒体、OCR、缓存和接口兼容性。百万 token 请求上界需单独显式测试。",
       "cases": [
         {
           "case_id": "2404b1c9-1c51-5c15-92fd-7201439422df"
@@ -250,7 +250,7 @@
           "key": "logit_bias",
           "label": "logit_bias",
           "type": "object",
-          "description": "绑定观察用 JSON 对象；默认保留旧夹具 {\"17\":1}，不宣称该 token ID 对应 Kimi 词元。",
+          "description": "绑定有效的 token ID 与 bias 映射；默认 {\"17\":1} 用于验证对象接纳，不验证词元含义或偏置效果。",
           "bindings": [
             {
               "case_id": "a207a354-8bdf-4348-be8e-62b4c0fb1b53",

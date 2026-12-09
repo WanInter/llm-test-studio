@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -233,33 +234,144 @@ func TestKimi31NamedSmallBudgets(t *testing.T) {
 	}
 }
 
-func TestKimi31NamedObservations(t *testing.T) {
+func TestKimi31NamedSamplingCompatibility(t *testing.T) {
 	for _, tc := range []struct {
-		field  string
-		values []any
+		field         string
+		values        []any
+		acceptedCount int
 	}{
-		{field: "min_p", values: []any{float64(0), 0.15, float64(1), -0.01, 1.01}},
-		{field: "top_k", values: []any{float64(0), float64(1), float64(20), float64(-2)}},
-		{field: "repetition_penalty", values: []any{float64(1), 1.2, float64(0)}},
-		{field: "logit_bias", values: []any{map[string]any{"17": float64(1)}, []any{float64(1), float64(2)}}},
-		{field: "seed", values: []any{float64(42), 0.5}},
+		{field: "min_p", values: []any{float64(0), 0.15, float64(1), -0.01, 1.01}, acceptedCount: 3},
+		{field: "top_k", values: []any{float64(0), float64(1), float64(20), float64(-2)}, acceptedCount: 3},
+		{field: "repetition_penalty", values: []any{float64(1), 1.2, float64(0)}, acceptedCount: 2},
+		{
+			field: "logit_bias", acceptedCount: 1,
+			values: []any{map[string]any{"17": float64(1)}, []any{float64(1), float64(2)}},
+		},
+		{field: "seed", values: []any{float64(42), 0.5}, acceptedCount: 1},
 	} {
 		t.Run(tc.field, func(t *testing.T) {
-			_, spec := kimi31NamedSpec(t, "named-compat/params_"+tc.field)
-			if spec.EvidenceGate != testspec.GateObservation {
-				t.Fatalf("evidence gate = %q, want observation", spec.EvidenceGate)
+			item, spec := kimi31NamedSpec(t, "named-compat/params_"+tc.field)
+			if item.Dimension != "channel.compatibility" || spec.EvidenceGate != testspec.GateExchange {
+				t.Fatalf("dimension and gate = %q, %q, want channel.compatibility, exchange", item.Dimension, spec.EvidenceGate)
 			}
+			accepted := kimi31ChatReply("stop", "OK", 96)
+			rejected := kimi31Reply{status: 400, body: fmt.Sprintf(`{"error":{"param":%q}}`, tc.field)}
+			unavailable := kimi31Reply{status: 503, body: rejected.body}
 			replies := make([]kimi31Reply, len(tc.values))
 			for i := range replies {
-				replies[i] = kimi31ChatReply("length", "OK", 32)
+				replies[i] = rejected
+				if i < tc.acceptedCount {
+					replies[i] = accepted
+				}
 			}
-			replies[len(replies)-1] = kimi31Reply{status: 400, body: `{"error":{"message":"unsupported extension"}}`}
+
 			obs := runKimi31NamedSpec(t, spec, replies)
 			checkKimi31RequestValues(t, obs, tc.field, tc.values)
-			if len(spec.Assertions) != 0 || !strings.Contains(string(obs.Response), "unsupported extension") {
-				t.Fatalf("expected an observation with raw rejection and no assertions: %+v", obs)
+			checkKimi31RequestValues(t, obs, "max_completion_tokens", make([]any, len(replies)))
+			checkKimi31RequestValues(t, obs, "max_tokens", make([]any, len(replies)))
+			checkKimi31Verdict(t, spec, obs, testspec.VerdictPassed)
+
+			for _, same := range []struct {
+				name  string
+				reply kimi31Reply
+			}{
+				{name: "all accepted", reply: accepted},
+				{name: "all rejected", reply: rejected},
+			} {
+				t.Run(same.name, func(t *testing.T) {
+					uniform := make([]kimi31Reply, len(replies))
+					for i := range uniform {
+						uniform[i] = same.reply
+					}
+					obs := runKimi31NamedSpec(t, spec, uniform)
+					checkKimi31Verdict(t, spec, obs, testspec.VerdictFailed)
+				})
 			}
-			checkKimi31Verdict(t, spec, obs, testspec.VerdictNotApplicable)
+
+			type scenario struct {
+				name  string
+				reply kimi31Reply
+				want  testspec.VerdictStatus
+			}
+			positive := []scenario{
+				{name: "rejected", reply: rejected, want: testspec.VerdictFailed},
+				{name: "truncated", reply: kimi31ChatReply("length", "OK", 96), want: testspec.VerdictFailed},
+				{name: "blank text", reply: kimi31ChatReply("stop", " \n", 96), want: testspec.VerdictFailed},
+				{
+					name:  "valid choice with error envelope",
+					reply: kimi31Reply{status: 200, body: strings.TrimSuffix(accepted.body, "}") + `,"error":{}}`},
+					want:  testspec.VerdictFailed,
+				},
+			}
+			negative := []scenario{
+				{
+					name: "named field from validation message",
+					reply: kimi31Reply{status: 422, body: fmt.Sprintf(
+						`{"error":{"param":null,"message":"Field %s must have a valid value"}}`, tc.field,
+					)},
+					want: testspec.VerdictPassed,
+				},
+				{
+					name: "named field from JSON decode error",
+					reply: kimi31Reply{status: 400, body: fmt.Sprintf(
+						`{"error":{"param":"","message":"json: cannot unmarshal array into Go struct field Request.%s of type int"}}`,
+						tc.field,
+					)},
+					want: testspec.VerdictPassed,
+				},
+				{name: "accepted", reply: accepted, want: testspec.VerdictFailed},
+				{
+					name: "wrong explicit parameter overrides message",
+					reply: kimi31Reply{status: 400, body: fmt.Sprintf(
+						`{"error":{"param":"messages","message":"%s must be valid"}}`, tc.field,
+					)},
+					want: testspec.VerdictFailed,
+				},
+				{
+					name: "other field in message",
+					reply: kimi31Reply{status: 400, body: fmt.Sprintf(
+						`{"error":{"message":"Field messages must be valid to use %s"}}`, tc.field,
+					)},
+					want: testspec.VerdictFailed,
+				},
+				{
+					name:  "generic bad request",
+					reply: kimi31Reply{status: 400, body: `{"error":{"message":"Invalid request"}}`},
+					want:  testspec.VerdictFailed,
+				},
+			}
+			blocked := []scenario{
+				{name: "unavailable", reply: unavailable, want: testspec.VerdictIndeterminate},
+				{
+					name: "unauthorized", reply: kimi31Reply{status: 401, body: rejected.body},
+					want: testspec.VerdictIndeterminate,
+				},
+				{
+					name: "rate limited", reply: kimi31Reply{status: 429, body: rejected.body},
+					want: testspec.VerdictIndeterminate,
+				},
+			}
+			for i := range replies {
+				scenarios := negative
+				if i < tc.acceptedCount {
+					scenarios = positive
+				}
+				for _, probe := range slices.Concat(scenarios, blocked) {
+					t.Run(fmt.Sprintf("step_%d/%s", i, probe.name), func(t *testing.T) {
+						variant := slices.Clone(replies)
+						variant[i] = probe.reply
+						obs := runKimi31NamedSpec(t, spec, variant)
+						checkKimi31Verdict(t, spec, obs, probe.want)
+					})
+				}
+			}
+			t.Run("failure survives unrelated outage", func(t *testing.T) {
+				variant := slices.Clone(replies)
+				variant[0] = rejected
+				variant[len(variant)-1] = unavailable
+				obs := runKimi31NamedSpec(t, spec, variant)
+				checkKimi31Verdict(t, spec, obs, testspec.VerdictFailed)
+			})
 		})
 	}
 }
