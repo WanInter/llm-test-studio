@@ -21,7 +21,7 @@
   <img src="assets/readme/hero.svg" width="100%" alt="在不同模型渠道复用 JSON 测试用例，再对比报告中的 Token 时序和 SLA 结果">
 </p>
 
-`v2.2.3` 把「Kimi-Waninter-接口兼容性 · 全量测试」的 58 项全部改为必测：原 9 个观察项（5 项渠道采样参数 `min_p`、`top_k`、`repetition_penalty`、`logit_bias`、`seed`，以及响应指纹、会话标识、后台流和压缩产物）转入渠道兼容性，各有明确的通过条件；5 项采样参数用例不再发送固定的小额输出预算。已冻结的任务和历史报告沿用原定义，不重算；Case/Suite 身份、运行协议和数据格式不变。 [v2.2.3 发布说明](doc/releases/v2.2.3.md)
+`v2.2.4` 把「Kimi-Waninter-接口兼容性 · 全量测试」的 58 项全部改为必测：原 9 个观察项（5 项渠道采样参数 `min_p`、`top_k`、`repetition_penalty`、`logit_bias`、`seed`，以及响应指纹、会话标识、后台流和压缩产物）转入渠道兼容性，各有明确的通过条件；5 项采样参数用例不再发送固定的小额输出预算。v2.2.3 只发布了 Linux 执行节点 companion，桌面用户从 v2.2.2 直接升级到 v2.2.4 获得本次计分。已冻结的任务和历史报告沿用原定义，不重算；Case/Suite 身份、运行协议和数据格式不变。 [v2.2.4 发布说明](doc/releases/v2.2.4.md)
 
 ## 桌面端预览
 
