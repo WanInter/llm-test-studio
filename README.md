@@ -21,7 +21,7 @@
   <img src="assets/readme/hero.svg" width="100%" alt="Reuse JSON test cases across model channels, then compare reports with token timing and SLA results">
 </p>
 
-`v2.2.2` moves the macOS desktop-authored catalogs (user models, channels and model maps, authored Cases/Suites/Plans) out of the app bundle to `~/Library/Application Support/llm-test-studio/data`, so replacing the app on upgrade no longer discards them; the first launch copies any bundle-local `data/` there and leaves the originals as a backup. Installing v2.2.2 over v2.2.1 or earlier still requires copying `/Applications/llm-test-studio.app/Contents/MacOS/data` to that path beforehand, and data lost in earlier upgrades cannot be recovered. Database, CLI, runner protocol and Case/Suite/Plan formats are unchanged, and Windows keeps `data/` beside the executable. [v2.2.2 release notes](doc/releases/v2.2.2.md)
+`v2.2.3` scores all 58 items of the Kimi K3.1 Pro full compatibility suite as required. The nine former observation items (the five sampling parameters `min_p`, `top_k`, `repetition_penalty`, `logit_bias`, `seed`, plus response fingerprint, conversation request id, background stream and compaction) now count as channel compatibility requirements with explicit pass conditions, and the five sampling parameter cases no longer send a fixed small output budget. Frozen tasks and historical reports keep their original definitions and are not rescored; Case/Suite identities, the run protocol and data formats are unchanged. [v2.2.3 release notes](doc/releases/v2.2.3.md)
 
 ## Desktop preview
 

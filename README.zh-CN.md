@@ -21,7 +21,7 @@
   <img src="assets/readme/hero.svg" width="100%" alt="在不同模型渠道复用 JSON 测试用例，再对比报告中的 Token 时序和 SLA 结果">
 </p>
 
-`v2.2.2` 把 macOS 桌面端的用户目录数据（用户模型、渠道及模型映射、用户编写的 Case/Suite/Plan）移出应用包，改存到 `~/Library/Application Support/llm-test-studio/data`，安装新版本替换应用包时不再丢失；首次启动会把包内已有的 `data/` 复制过去并保留原文件作为备份。用 v2.2.2 覆盖安装 v2.2.1 及更早版本时，仍需先把 `/Applications/llm-test-studio.app/Contents/MacOS/data` 复制到该路径，此前升级已丢失的数据无法恢复。数据库、CLI、runner 协议和 Case/Suite/Plan 文件格式不变，Windows 仍使用可执行文件旁的 `data/`。 [v2.2.2 发布说明](doc/releases/v2.2.2.md)
+`v2.2.3` 把「Kimi-Waninter-接口兼容性 · 全量测试」的 58 项全部改为必测：原 9 个观察项（5 项渠道采样参数 `min_p`、`top_k`、`repetition_penalty`、`logit_bias`、`seed`，以及响应指纹、会话标识、后台流和压缩产物）转入渠道兼容性，各有明确的通过条件；5 项采样参数用例不再发送固定的小额输出预算。已冻结的任务和历史报告沿用原定义，不重算；Case/Suite 身份、运行协议和数据格式不变。 [v2.2.3 发布说明](doc/releases/v2.2.3.md)
 
 ## 桌面端预览
 
