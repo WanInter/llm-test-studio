@@ -1,6 +1,6 @@
 # Compatibility and data upgrades / 兼容性与数据升级
 
-## 未发布：macOS 用户目录数据移出应用包
+## v2.2.2 macOS 用户目录数据移出应用包（2026-12-09）
 
 v2.2.1 及更早版本把桌面端的用户模型、渠道及模型映射、用户 Case/Suite/Plan 写在可执行文件旁的 `data/`。macOS 上该位置在 `.app` 包内（`Contents/MacOS/data`），安装新版本时应用包整体被替换，这些文件随之丢失，快速测试草稿中保存的渠道 ID 也因此失效。
 

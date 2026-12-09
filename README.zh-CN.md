@@ -21,7 +21,7 @@
   <img src="assets/readme/hero.svg" width="100%" alt="在不同模型渠道复用 JSON 测试用例，再对比报告中的 Token 时序和 SLA 结果">
 </p>
 
-`v2.2.1` 取消 5 项 Kimi K3.1 Pro 兼容性用例（`params_stop_array`、`params_stop_string`、`params_prompt_cache`、`params_prompt_cache_with_key`、`long_cache`）的 64 token 输出预算，避免推理 token 在被测的 stop 和缓存契约得到验证前以 `length` 结束。用例 ID、提示、stop 取值、步骤、断言和 58 项套件的其余成员不变；已有套件、计划和报告继续无需迁移即可解析。 [v2.2.1 发布说明](doc/releases/v2.2.1.md)
+`v2.2.2` 把 macOS 桌面端的用户目录数据（用户模型、渠道及模型映射、用户编写的 Case/Suite/Plan）移出应用包，改存到 `~/Library/Application Support/llm-test-studio/data`，安装新版本替换应用包时不再丢失；首次启动会把包内已有的 `data/` 复制过去并保留原文件作为备份。用 v2.2.2 覆盖安装 v2.2.1 及更早版本时，仍需先把 `/Applications/llm-test-studio.app/Contents/MacOS/data` 复制到该路径，此前升级已丢失的数据无法恢复。数据库、CLI、runner 协议和 Case/Suite/Plan 文件格式不变，Windows 仍使用可执行文件旁的 `data/`。 [v2.2.2 发布说明](doc/releases/v2.2.2.md)
 
 ## 桌面端预览
 

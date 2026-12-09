@@ -21,7 +21,7 @@
   <img src="assets/readme/hero.svg" width="100%" alt="Reuse JSON test cases across model channels, then compare reports with token timing and SLA results">
 </p>
 
-`v2.2.1` removes the 64-token output budget from five Kimi K3.1 Pro compatibility cases (`params_stop_array`, `params_stop_string`, `params_prompt_cache`, `params_prompt_cache_with_key`, `long_cache`) so reasoning tokens can no longer end a run with `length` before the checked stop and cache behavior is reached. Case IDs, prompts, stop values, steps, assertions and the rest of the 58-case suite are unchanged; existing suites, plans and reports keep resolving without migration. [v2.2.1 release notes](doc/releases/v2.2.1.md)
+`v2.2.2` moves the macOS desktop-authored catalogs (user models, channels and model maps, authored Cases/Suites/Plans) out of the app bundle to `~/Library/Application Support/llm-test-studio/data`, so replacing the app on upgrade no longer discards them; the first launch copies any bundle-local `data/` there and leaves the originals as a backup. Installing v2.2.2 over v2.2.1 or earlier still requires copying `/Applications/llm-test-studio.app/Contents/MacOS/data` to that path beforehand, and data lost in earlier upgrades cannot be recovered. Database, CLI, runner protocol and Case/Suite/Plan formats are unchanged, and Windows keeps `data/` beside the executable. [v2.2.2 release notes](doc/releases/v2.2.2.md)
 
 ## Desktop preview
 
