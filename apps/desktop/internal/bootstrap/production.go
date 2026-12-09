@@ -101,7 +101,10 @@ func newInitializer(options Options, acquiredOwnership *fileconfig.ExclusiveLock
 			return bridge.Dependencies{}, fmt.Errorf("locate desktop executable: %w", err)
 		}
 		executableDirectory := filepath.Dir(executable)
-		dataDirectory := filepath.Join(executableDirectory, "data")
+		dataDirectory, err := authoredCatalogDirectory(executableDirectory, directory)
+		if err != nil {
+			return bridge.Dependencies{}, fmt.Errorf("locate authored catalog directory: %w", err)
+		}
 		suiteFiles := options.SuiteBundle
 		if isNilInterface(suiteFiles) {
 			suiteFiles = nil
@@ -116,7 +119,7 @@ func newInitializer(options Options, acquiredOwnership *fileconfig.ExclusiveLock
 		if isNilInterface(baseCredentialStore) {
 			baseCredentialStore = credentials.NewOSStore()
 		}
-		// Keep the installation scope stable when catalogs move into data so
+		// Keep the installation scope stable wherever the catalogs are stored so
 		// existing keyring entries and cleanup registrations remain accessible.
 		credentialScope, err := CredentialScopeForRoot(executableDirectory)
 		if err != nil {

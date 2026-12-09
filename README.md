@@ -180,7 +180,7 @@ Run `bash scripts/test_llm_benchmark.sh` from the repository root to verify the 
 <details>
 <summary>File paths, protocol IDs, and runtime behavior</summary>
 
-Built-in Cases, Suites, and performance Plans are embedded in release binaries. Desktop-authored files and catalog lock files are stored under `data/` beside the executable. CLI catalog commands default `--cases-root` to `data/cases` relative to the working directory.
+Built-in Cases, Suites, and performance Plans are embedded in release binaries. Desktop-authored files and catalog lock files are stored under `data/` beside the executable. The macOS app bundle is replaced as a whole on upgrade, so on macOS they are stored under `~/Library/Application Support/llm-test-studio/data/` instead; `data/` found inside the bundle is copied there on first launch. CLI catalog commands default `--cases-root` to `data/cases` relative to the working directory.
 
 | Data | Path |
 | --- | --- |

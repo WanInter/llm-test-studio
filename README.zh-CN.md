@@ -180,7 +180,7 @@ pnpm build
 <details>
 <summary>文件路径、协议 ID 和运行行为</summary>
 
-内置 Case、Suite 和性能 Plan 已嵌入发行包。桌面端创建的定义文件和目录锁文件保存在可执行文件旁的 `data/` 下。CLI 目录命令的 `--cases-root` 默认使用相对于工作目录的 `data/cases`。
+内置 Case、Suite 和性能 Plan 已嵌入发行包。桌面端创建的定义文件和目录锁文件保存在可执行文件旁的 `data/` 下。macOS 的应用包在升级时整体替换，因此 macOS 上改为保存在 `~/Library/Application Support/llm-test-studio/data/`；首次启动时会把应用包内已有的 `data/` 复制过去。CLI 目录命令的 `--cases-root` 默认使用相对于工作目录的 `data/cases`。
 
 | 数据 | 路径 |
 | --- | --- |

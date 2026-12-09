@@ -1,5 +1,15 @@
 # Compatibility and data upgrades / 兼容性与数据升级
 
+## 未发布：macOS 用户目录数据移出应用包
+
+v2.2.1 及更早版本把桌面端的用户模型、渠道及模型映射、用户 Case/Suite/Plan 写在可执行文件旁的 `data/`。macOS 上该位置在 `.app` 包内（`Contents/MacOS/data`），安装新版本时应用包整体被替换，这些文件随之丢失，快速测试草稿中保存的渠道 ID 也因此失效。
+
+可执行文件位于 `*.app/Contents/MacOS` 时，目录改为用户配置目录下的 `llm-test-studio/data`（即 `~/Library/Application Support/llm-test-studio/data`）。启动时在持有桌面独占锁、打开目录之前处理：新位置已存在则直接使用；否则若包内存在 `data/`，先完整复制到 `data.migrating`，再原子改名为 `data`。包内原文件不修改、不删除，作为升级前备份。复制中断时不会出现 `data`，下次启动清除残留的 `data.migrating` 后重做；遇到符号链接等非常规文件时启动失败，不发布部分结果。文件内容、记录 ID 和凭据引用不变；钥匙串作用域仍按可执行文件所在目录计算，已保存的密钥继续可用。Windows 与其他非应用包布局不受影响，仍使用可执行文件旁的 `data/`。
+
+降级：旧版本只读取包内 `data/`，看不到升级后在新位置所做的修改；需要时将新位置的 `data/` 手动复制回包内。新位置一旦存在，之后出现在包内的 `data/` 不会再被合并。已在此前升级中丢失的文件无法由本改动恢复。
+
+验证：`apps/desktop/internal/bootstrap/catalog_root_test.go` 覆盖非应用包路径不变、首次复制与内容保留、重复打开不覆盖、残留暂存目录重做、拒绝非常规文件且不修改来源，以及经生产初始化器创建的渠道在应用包被替换后仍可读取。
+
 ## v2.2.0 K3.1 Pro 渠道验收口径
 
 同名全量入口改为显式选择的 `openai-chat.named-compat.kimi-k3.1-pro`，不根据模型字符串启用。新版 Case 使用 `kimi31.named_compat.*` key 和独立 ID；v2.1.0 的 `named_compat.*` 定义及全量 Suite、v2.0.0 八个 Suite 仍按已发布身份解析，保留原检查、原输入和历史报告含义。只要相应旧工作区仍受支持，这些定义就不移除。使用 CLI 显式选旧 key 可复现旧口径。
