@@ -27,8 +27,12 @@ describe("file-discovered built-in catalog", () => {
     const preview = createDesktopClient()
     expect(await preview.getCatalog("all")).toEqual(BUILTIN_CATALOG)
     const definitions = await preview.getCatalog("definitions")
-    const gates = definitions.test_cases.flatMap(testCase => Object.values(testCase.definitions).map(spec => spec.evidence_gate))
-    expect(gates).toEqual(expect.arrayContaining(["exchange", "observation", undefined]))
+    const suite = definitions.suites.find(row => row.key === "openai-chat.named-compat.kimi-k3.1-pro")
+    expect(suite?.cases).toHaveLength(58)
+    const cases = new Map(definitions.test_cases.map(row => [row.id, row]))
+    for (const member of suite!.cases) {
+      expect(cases.get(member.case_id)?.definitions[suite!.protocol]?.evidence_gate).toBe("exchange")
+    }
     expect((await preview.getWorkspace()).runs).toEqual([])
     expect(BUILTIN_CATALOG.channels).toEqual([])
     expect(BUILTIN_CATALOG.channel_models).toEqual([])
