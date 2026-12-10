@@ -6,13 +6,17 @@
     "requests_one": "{{count}} 次请求",
     "requests_other": "{{count}} 次请求",
     "missingItem": "缺少 {{name}} 的可执行定义",
+    "skippedCases_one": "跳过 {{count}} 个用例",
+    "skippedCases_other": "跳过 {{count}} 个用例",
     "unavailable": "缺少可执行定义",
+    "skipped": "已跳过",
+    "minimum": "至少需要两个协议有可运行用例才能开始对比。",
     "unsupportedModel": "当前渠道和模型未配置 {{protocols}}",
     "enterKey": "请输入 API Key，或选择已保存的渠道",
     "start": "启动三协议对比",
     "more": "加载更多对比批次",
     "caseProgress": "已执行 {{completed}} / {{total}} 条用例",
-    "endpointHint": "三种协议共用此地址，各自使用对应的请求路径。"
+    "endpointHint": "参与对比的协议共用此地址，各自使用对应的请求路径。"
   },
   "catalog": {
     "connectionsLoading": "正在加载渠道和模型…",
@@ -276,11 +280,24 @@
     "protocolMismatch": "所选计划与连接协议不一致，请重新选择计划。",
     "refillConnection": "此历史运行使用临时连接，请重新填写地址和 API Key；历史报告仍可直接打开。"
   },
+  "fingerprint": {
+    "title": "指纹测试",
+    "version": "题集版本",
+    "note": "备注",
+    "start": "开始指纹测试",
+    "budget": "{{probes}} 道探针 · 每道 {{repeats}} 次 · 共 {{requests}} 次请求",
+    "concurrency": "并发数",
+    "concurrencyRange": "并发数应为 1–{{max}} 的整数。",
+    "timeoutRange": "单请求超时应为 1–{{max}} 秒的整数。",
+    "missingPlan": "内置指纹采样计划不可用或配置与标准采样不符。",
+    "openLibrary": "查看模型指纹"
+  },
   "modes": {
-    "functional": "功能测试",
-    "performance": "性能测试",
-    "plan": "计划测试",
-    "benchmark": "数据测试"
+    "functional": "功能",
+    "performance": "性能",
+    "plan": "计划",
+    "fingerprint": "指纹",
+    "benchmark": "数据"
   },
   "benchmarkTitle": "数据测试"
 }

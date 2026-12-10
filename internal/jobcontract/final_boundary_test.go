@@ -119,6 +119,7 @@ func completeTaskCapabilities() RunnerCapabilities {
 		Features: []string{
 			FeatureExecutionOrigin, FeatureMixedPlanItems, "warmup", "ramp", "capacity", "open_loop", "time_slices",
 			"normal_workload", "random_input", "assets", FeaturePerformanceAffinity, FeatureCaseDescriptions,
+			FeatureFingerprintNotes,
 			FeaturePerformanceFirstTokenTimeout,
 			FeatureCacheWriteHeaders,
 			FeatureChatStreamFrames,
@@ -130,6 +131,21 @@ func completeTaskCapabilities() RunnerCapabilities {
 			FeatureOpenAIChatResponsesCreate,
 		},
 	}
+}
+
+func TestFingerprintNoteRequiresRunnerCapability(t *testing.T) {
+	run := preparedRunFixture(t)
+	spec := comparisonSpec(t, 2)
+	spec.Kind, spec.Spec = KindRun, Payload{Run: &run}
+	legacy := completeTaskCapabilities()
+	legacy.Features = slices.DeleteFunc(legacy.Features, func(feature string) bool {
+		return feature == FeatureFingerprintNotes
+	})
+	if !legacy.SupportsJob(spec) {
+		t.Fatal("note-free run should work with an older runner")
+	}
+	run.Snapshot.FingerprintNote = "Archived test note"
+	assertConfiguredFeatureRequired(t, spec, FeatureFingerprintNotes)
 }
 
 func assertConfiguredFeatureRequired(t *testing.T, spec JobSpec, feature string) {

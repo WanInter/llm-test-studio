@@ -24,6 +24,7 @@ func CoreCapabilities() jobcontract.RunnerCapabilities {
 			jobcontract.FeaturePerformanceFirstTokenTimeout,
 			jobcontract.FeatureFunctionalProgress,
 			jobcontract.FeatureCaseDescriptions,
+			jobcontract.FeatureFingerprintNotes,
 			jobcontract.FeatureCacheWriteHeaders,
 			jobcontract.FeatureChatStreamFrames,
 			jobcontract.FeatureJSONPrefixAssertions,
@@ -33,6 +34,7 @@ func CoreCapabilities() jobcontract.RunnerCapabilities {
 			jobcontract.FeatureHTTPHeaderEvidence,
 			jobcontract.FeatureProtocolComparison,
 			jobcontract.FeatureOpenAIChatResponsesCreate,
+			jobcontract.FeaturePartialProtocolComparison,
 		},
 	}
 }

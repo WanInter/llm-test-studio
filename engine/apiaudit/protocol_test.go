@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -77,14 +78,70 @@ func TestCurrentCLIUsesExplicitVerdictsAndExportsSafeEvidence(t *testing.T) {
 	}
 }
 
+func TestCLIReportsOutputTokenLimitAsWarning(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w,
+			`{"choices":[{"message":{"content":"{"},"finish_reason":"length"}],"usage":{"completion_tokens":8}}`,
+		)
+	}))
+	defer server.Close()
+	spec, err := testspec.Decode(json.RawMessage(`{"inputs":{},"request":{"body":{"max_completion_tokens":8}},` +
+		`"assertions":[{"id":"json","source":"text","operator":"json_valid"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	config := RunConfig{
+		Suite: "openai-chat", BaseURL: server.URL, APIKey: "test-credential", Model: "bound-model", Timeout: time.Second,
+	}
+	planned := PlannedRun{
+		Case:  CaseDefinition{ID: "json", Name: "JSON", Protocol: config.Suite, Spec: spec},
+		Model: config.Model, ResultID: "json",
+	}
+	result, err := RunCase(context.Background(), server.Client(), config, planned)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Status != StatusWarning || !testspec.HasOutputTokenLimitWarning(result.Verification) {
+		t.Fatalf("status = %s, verification = %+v", result.Status, result.Verification)
+	}
+	report := BuildReport(config, []CaseResult{result})
+	if report.Overall != "review" || report.Summary.Warning != 1 || report.Summary.Fail != 0 {
+		t.Fatalf("report = %s, summary = %+v", report.Overall, report.Summary)
+	}
+}
+
 func TestCLILoadsAllCurrentProtocolsAndRejectsOldDataWithoutWriting(t *testing.T) {
-	total := 0
-	for _, protocol := range SupportedProtocols() {
-		cases, err := LoadSuite(filepath.Join("..", "..", "data", "cases"), protocol)
+	root := filepath.Join("..", "..", "data", "cases")
+	source := os.DirFS(root)
+	files, err := fs.Glob(source, "*/*/case.json")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("discover source cases: %v", err)
+	}
+	wantByProtocol := map[string]int{}
+	for _, file := range files {
+		raw, err := fs.ReadFile(source, file)
 		if err != nil {
 			t.Fatal(err)
 		}
-		total += len(cases)
+		var document struct {
+			Definitions map[string]json.RawMessage `json:"definitions"`
+		}
+		if err := json.Unmarshal(raw, &document); err != nil {
+			t.Fatalf("decode source case %s: %v", file, err)
+		}
+		for protocol := range document.Definitions {
+			wantByProtocol[protocol]++
+		}
+	}
+	for _, protocol := range SupportedProtocols() {
+		cases, err := LoadSuite(root, protocol)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(cases) != wantByProtocol[protocol] {
+			t.Fatalf("%s catalog count = %d, want %d", protocol, len(cases), wantByProtocol[protocol])
+		}
+		delete(wantByProtocol, protocol)
 		selected, err := SelectCases(cases, nil, true)
 		if err != nil {
 			t.Fatal(err)
@@ -104,11 +161,10 @@ func TestCLILoadsAllCurrentProtocolsAndRejectsOldDataWithoutWriting(t *testing.T
 			}
 		}
 	}
-	// Count each protocol definition, including the shared Kimi protocol cases.
-	if total != 1974 {
-		t.Fatalf("catalog count = %d", total)
+	if len(wantByProtocol) != 0 {
+		t.Fatalf("unsupported source case protocols: %v", wantByProtocol)
 	}
-	root := t.TempDir()
+	root = t.TempDir()
 	directory := filepath.Join(root, "openai-chat", "old")
 	if err := os.MkdirAll(directory, 0700); err != nil {
 		t.Fatal(err)

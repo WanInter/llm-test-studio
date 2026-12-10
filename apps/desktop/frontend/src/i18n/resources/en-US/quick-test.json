@@ -5,14 +5,18 @@
     "previewFailed": "Could not load the protocol preview",
     "requests_one": "{{count}} request",
     "requests_other": "{{count}} requests",
+    "skippedCases_one": "{{count}} case skipped",
+    "skippedCases_other": "{{count}} cases skipped",
     "missingItem": "No runnable definition for {{name}}",
     "unavailable": "No runnable definition",
+    "skipped": "Skipped",
+    "minimum": "Comparison requires at least two protocols with runnable cases.",
     "unsupportedModel": "This channel and model are missing {{protocols}}",
     "enterKey": "Enter an API key or select a saved channel",
     "start": "Start protocol comparison",
     "more": "Load more comparison batches",
     "caseProgress": "{{completed}} of {{total}} cases run",
-    "endpointHint": "All three protocols use this address with their own request paths."
+    "endpointHint": "Each participating protocol uses this address with its own request path."
   },
   "catalog": {
     "connectionsLoading": "Loading channels and models…",
@@ -276,10 +280,23 @@
     "protocolMismatch": "The plan and connection protocols differ. Choose a matching plan.",
     "refillConnection": "This historical run used a temporary connection. Re-enter its address and API key; its original report remains available."
   },
+  "fingerprint": {
+    "title": "Fingerprint test",
+    "version": "Probe set version",
+    "note": "Notes",
+    "start": "Start fingerprint test",
+    "budget": "{{probes}} probes · {{repeats}} repeats per probe · {{requests}} requests",
+    "concurrency": "Concurrency",
+    "concurrencyRange": "Concurrency must be an integer from 1 to {{max}}.",
+    "timeoutRange": "Request timeout must be an integer from 1 to {{max}} seconds.",
+    "missingPlan": "The built-in fingerprint sampling plan is unavailable or its configuration does not match.",
+    "openLibrary": "View model fingerprints"
+  },
   "modes": {
     "functional": "Functional",
     "performance": "Perf.",
     "plan": "Plan",
+    "fingerprint": "Fingerprint",
     "benchmark": "Data"
   },
   "benchmarkTitle": "Data testing"

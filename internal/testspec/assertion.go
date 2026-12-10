@@ -155,6 +155,7 @@ type evaluation struct {
 	Observation
 	gate       *exchangeEvidence
 	omitActual bool
+	limits     map[int]outputTokenLimit
 }
 
 func evaluate(assertions []Assertion, observation evaluation) Verdict {
@@ -162,6 +163,7 @@ func evaluate(assertions []Assertion, observation evaluation) Verdict {
 	if len(assertions) == 0 {
 		return verdict
 	}
+	observation.limits = outputTokenLimits(observation.Observation, assertions)
 	verdict.Status = VerdictPassed
 	verdict.Assertions = make([]AssertionResult, len(assertions))
 	// Only single-request exchange gates opt into treating top-level request
@@ -201,7 +203,10 @@ func evaluateOne(assertion Assertion, observation Observation) AssertionResult {
 
 func evaluateScoped(assertion Assertion, observation evaluation, item any) AssertionResult {
 	result := evaluateRawScoped(assertion, observation, item)
-	if result.Status == VerdictFailed && assertion.FailureStatus == VerdictIndeterminate {
+	if observation.outputWasTruncated(assertion, result) {
+		result.Status = VerdictIndeterminate
+		result.Reason = outputTokenLimitReason
+	} else if result.Status == VerdictFailed && assertion.FailureStatus == VerdictIndeterminate {
 		result.Status = VerdictIndeterminate
 		result.Reason = "evidence_unavailable"
 	}
