@@ -72,11 +72,69 @@ func (app *DesktopApp) CompareReports(reportIDs []string, baselineID string) (re
 		}
 		details = append(details, detail)
 	}
-	comparison, err := reporting.Compare(details, baselineID)
+	skipped, err := skippedProtocolForReports(lease, details)
+	if err != nil {
+		return reporting.Comparison{}, app.safeBindingError(fmt.Errorf("read protocol comparison: %w", err))
+	}
+	var comparison reporting.Comparison
+	if skipped != "" {
+		comparison, err = reporting.ComparePartialProtocol(details, baselineID, skipped)
+	} else {
+		comparison, err = reporting.Compare(details, baselineID)
+	}
 	if err != nil {
 		return reporting.Comparison{}, app.safeBindingError(fmt.Errorf("compare reports: %w", err))
 	}
 	return comparison, nil
+}
+
+func skippedProtocolForReports(lease desktopLease, details []reporting.Detail) (domain.Protocol, error) {
+	if len(details) != 2 || isNilInterface(lease.runHistory) || isNilInterface(lease.comparisonHistory) {
+		return "", nil
+	}
+	protocolsByRun := map[string]domain.Protocol{}
+	runIDs := make([]string, 0, len(details))
+	for _, detail := range details {
+		if detail.Source != reporting.SourceRun || !domain.IsComparisonProtocol(detail.Report.Protocol) {
+			return "", nil
+		}
+		protocolsByRun[detail.Report.RunID] = detail.Report.Protocol
+		runIDs = append(runIDs, detail.Report.RunID)
+	}
+	if protocolsByRun[runIDs[0]] == protocolsByRun[runIDs[1]] {
+		return "", nil
+	}
+	history, err := lease.runHistory.Refresh(lease.ctx, runIDs)
+	if err != nil {
+		return "", err
+	}
+	if len(history.Runs) != len(runIDs) {
+		return "", nil
+	}
+	batchID := history.Runs[0].ProtocolComparisonID
+	if batchID == "" || history.Runs[1].ProtocolComparisonID != batchID {
+		return "", nil
+	}
+	page, err := lease.comparisonHistory.ComparisonHistory(lease.ctx, "", []string{batchID})
+	if err != nil {
+		return "", err
+	}
+	if len(page.Comparisons) != 1 || len(page.Comparisons[0].Channels) != len(runIDs) {
+		return "", nil
+	}
+	used := map[domain.Protocol]bool{}
+	for _, channel := range page.Comparisons[0].Channels {
+		if protocol, exists := protocolsByRun[channel.RunID]; !exists || protocol != channel.Protocol || used[protocol] {
+			return "", reporting.ErrInconsistent
+		}
+		used[channel.Protocol] = true
+	}
+	for _, protocol := range domain.ComparisonProtocols() {
+		if !used[protocol] {
+			return protocol, nil
+		}
+	}
+	return "", reporting.ErrInconsistent
 }
 
 func (app *DesktopApp) GetReportGeneration() (reporting.GenerationSnapshot, error) {
@@ -107,24 +165,29 @@ func (app *DesktopApp) GetReports() (reporting.Snapshot, error) {
 	return snapshot, nil
 }
 
-func (app *DesktopApp) GetReportDetail(reportID string) (reporting.Detail, error) {
+type ReportDetail struct {
+	reporting.Detail
+	Summary *reporting.Summary `json:"summary,omitempty"`
+}
+
+func (app *DesktopApp) GetReportDetail(reportID string) (ReportDetail, error) {
 	if !domain.IsUUID(reportID) {
-		return reporting.Detail{}, app.safeBindingError(ErrInvalidIdentifier)
+		return ReportDetail{}, app.safeBindingError(ErrInvalidIdentifier)
 	}
 	lease, err := app.acquire(desktopRequirements{reports: true})
 	if err != nil {
-		return reporting.Detail{}, app.safeBindingError(err)
+		return ReportDetail{}, app.safeBindingError(err)
 	}
 	defer lease.release()
 	documents, ok := lease.reports.(ReportDocumentQuery)
 	if !ok || isNilInterface(documents) {
-		return reporting.Detail{}, app.safeBindingError(ErrReportingUnavailable)
+		return ReportDetail{}, app.safeBindingError(ErrReportingUnavailable)
 	}
 	detail, err := documents.Detail(lease.ctx, reportID)
 	if err != nil {
-		return reporting.Detail{}, app.safeBindingError(fmt.Errorf("query desktop report detail: %w", err))
+		return ReportDetail{}, app.safeBindingError(fmt.Errorf("query desktop report detail: %w", err))
 	}
-	return detail, nil
+	return ReportDetail{Detail: detail, Summary: detail.ArchivedSummary()}, nil
 }
 
 func (app *DesktopApp) ExportReport(reportID, format, watermark, locale string) (reporting.ExportedDocument, error) {

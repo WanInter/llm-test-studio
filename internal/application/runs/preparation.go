@@ -3,9 +3,11 @@ package runs
 import (
 	"context"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
+	fingerprintbundle "github.com/894x/llm-test-studio/data/fingerprints"
 	"github.com/894x/llm-test-studio/internal/application/quicktest"
 	"github.com/894x/llm-test-studio/internal/casetypes"
 	"github.com/894x/llm-test-studio/internal/credentials"
@@ -109,13 +111,14 @@ func (service *Preparer) BuildTarget(
 	if invalid {
 		return PreparedRun{}, nil, ErrInvalid
 	}
-	return service.buildTarget(ctx, command, nil)
+	return service.buildTarget(ctx, command, nil, nil)
 }
 
 func (service *Preparer) buildTarget(
 	ctx context.Context,
 	command StartCommand,
 	projectedPlan *domain.Plan,
+	projectedCatalog *protocolComparisonCatalog,
 ) (PreparedRun, *credentials.Lease, error) {
 	if err := ctx.Err(); err != nil {
 		return PreparedRun{}, nil, err
@@ -144,6 +147,21 @@ func (service *Preparer) buildTarget(
 	}
 	if err := plan.Validate(); err != nil {
 		return PreparedRun{}, nil, fmt.Errorf("invalid plan: %w", err)
+	}
+	// Freeze execution overrides in this run without editing the catalog.
+	plan.Entries = append([]domain.PlanEntry{}, plan.Entries...)
+	var fingerprintNote string
+	if command.FingerprintLoad != nil {
+		if projectedPlan != nil || command.CaseConcurrency != 0 {
+			return PreparedRun{}, nil, ErrInvalid
+		}
+		if err := applyFingerprintLoad(&plan, *command.FingerprintLoad); err != nil {
+			return PreparedRun{}, nil, err
+		}
+		fingerprintNote = strings.TrimSpace(command.FingerprintLoad.Note)
+		if !domain.ValidFingerprintNote(fingerprintNote) {
+			return PreparedRun{}, nil, fmt.Errorf("%w: invalid fingerprint note", ErrInvalid)
+		}
 	}
 	timings = append(timings, startPhaseTiming{operation: "start_run_load_plan", duration: time.Since(phaseStartedAt)})
 	phaseStartedAt = time.Now()
@@ -179,9 +197,20 @@ func (service *Preparer) buildTarget(
 		operation: "start_run_resolve_binding", duration: time.Since(phaseStartedAt),
 	})
 	phaseStartedAt = time.Now()
-	entries, err := service.resolveEntries(ctx, plan)
+	entries, err := service.resolveEntries(ctx, plan, projectedCatalog)
 	if err != nil {
 		return PreparedRun{}, nil, err
+	}
+	if command.FingerprintLoad != nil {
+		entry := entries[0]
+		if entry.Load.RequestCount != uint64(len(entry.Cases))*fingerprintbundle.SamplesPerProbe {
+			return PreparedRun{}, nil, fmt.Errorf("%w: fingerprint sampling requires all bundled probes", ErrNotRunnable)
+		}
+	}
+	if plan.ID == fingerprintbundle.PlanID || plan.ID == fingerprintbundle.V3PlanID {
+		if err := applyFingerprintSampling(entries, mapping.UpstreamModelName); err != nil {
+			return PreparedRun{}, nil, fmt.Errorf("prepare fingerprint request: %w", err)
+		}
 	}
 	for _, entry := range entries {
 		if entry.Performance == nil {
@@ -194,8 +223,6 @@ func (service *Preparer) buildTarget(
 			return PreparedRun{}, nil, fmt.Errorf("invalid performance item %s: %w", entry.EntryID, err)
 		}
 	}
-	// The frozen plan captures run-time overrides without changing the catalog.
-	plan.Entries = append([]domain.PlanEntry{}, plan.Entries...)
 	for index := range entries {
 		if entries[index].Load.Mode == domain.LoadSingle {
 			concurrency := min(caseConcurrency, uint32(len(entries[index].Cases)))
@@ -247,6 +274,7 @@ func (service *Preparer) buildTarget(
 			UpstreamModelName: mapping.UpstreamModelName,
 		},
 		Environment: service.environment(), PlanDocument: &planDocument, Mapping: &mappingDocument, Entries: entries,
+		FingerprintNote: fingerprintNote,
 	}
 	prepared, err := freezePreparedRun(meta, plan.ID, snapshot)
 	if err != nil {

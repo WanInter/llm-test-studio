@@ -6,6 +6,10 @@ import { benchmarkPreviewClient } from "@/features/benchmarks/preview-client"
 import { parseStartupProgress, READY_STARTUP, type StartupProgress } from "./startup-progress"
 import { parseDatabaseRecoveryResult, type DatabaseRecoveryResult } from "./database-recovery-data"
 import { DesktopDataError } from "@/app/data-error"
+import {
+  isFingerprintNote, isFingerprintPlanID, parseFingerprintInspection, parseFingerprintLibrary,
+  type FingerprintInspection, type FingerprintLibrary,
+} from "@/features/fingerprint/data"
 import { parseDesktopUpdate, UNAVAILABLE_UPDATE, type DesktopUpdateClient } from "@/features/updates/data"
 import { parseReportComparison, type ReportComparison } from "@/features/reports/report-comparison-data"
 import { DEFAULT_REPORT_WATERMARK } from "@/features/reports/report-watermark"
@@ -208,6 +212,7 @@ export interface DesktopClient extends CatalogActions, BenchmarkClient, DesktopU
   getAvailableReports(ids: string[]): Promise<string[]>
   getOverview(): Promise<OverviewSnapshot>
   getRunHistory(after: string): Promise<RunHistoryPage>
+  getFingerprintRunHistory(after: string): Promise<RunHistoryPage>
   getRunSummaries(ids: string[]): Promise<RunHistoryPage>
   getQuickTestHistory(after: string): Promise<QuickHistoryPage>
   getWorkspace(): Promise<WorkspaceSnapshot>
@@ -217,6 +222,8 @@ export interface DesktopClient extends CatalogActions, BenchmarkClient, DesktopU
   subscribeReportGeneration(onProgress: (progress: ReportGenerationProgress) => void): () => void
   subscribeRemoteResults(onChange: () => void): () => void
   getReportDetail(reportId: string): Promise<ReportDetail>
+  getModelFingerprint?(): Promise<FingerprintLibrary>
+  inspectFingerprintReport?(reportID: string, record: boolean): Promise<FingerprintInspection>
   compareReports(reportIDs: string[], baselineID: string): Promise<ReportComparison>
   getCaseMatrix?: ReadCaseMatrix
   getCaseMatrixExport?: ReadCaseMatrixExport
@@ -322,6 +329,7 @@ type WailsDesktopBinding = {
   GetAvailableReports(document: string): Promise<unknown>
   GetOverview(): Promise<unknown>
   GetRunHistory(after: string): Promise<unknown>
+  GetFingerprintRunHistory(after: string): Promise<unknown>
   GetRunSummaries(ids: string): Promise<unknown>
   GetQuickTestHistory(after: string): Promise<unknown>
   GetWorkspace(): Promise<unknown>
@@ -329,6 +337,8 @@ type WailsDesktopBinding = {
   GetReports(): Promise<unknown>
   GetReportGeneration(): Promise<unknown>
   GetReportDetail(reportId: string): Promise<unknown>
+  GetModelFingerprint?(): Promise<unknown>
+  InspectFingerprintReport?(reportID: string, record: boolean): Promise<unknown>
   CompareReports(reportIDs: string[], baselineID: string): Promise<unknown>
   GetCaseMatrix(request: CaseMatrixRequest): Promise<unknown>
   GetCaseMatrixExport(request: CaseMatrixRequest, watermark: string): Promise<unknown>
@@ -388,7 +398,7 @@ const REQUIRED_WAILS_BINDING_METHODS = [
   "RetryRemoteInstallation", "RemoveRemoteNode",
   "StartRemoteNodeUpgrade", "GetRemoteNodeUpgrade", "RetryRemoteNodeUpgrade", "RecoverRemoteNodeUpgrade",
   "GetDiagnostics", "OpenDiagnosticsDirectory", "ReportFrontendDiagnostic",
-  "GetStartupProgress", "BackupAndCreateDatabase", "OpenDatabaseRecoveryDirectory", "GetOverview", "GetAvailableReports", "GetRunHistory", "GetRunSummaries", "GetQuickTestHistory", "GetWorkspace", "GetCatalog", "GetReports", "GetCaseMatrix", "GetReportGeneration", "GetReportDetail", "ExportReport",
+  "GetStartupProgress", "BackupAndCreateDatabase", "OpenDatabaseRecoveryDirectory", "GetOverview", "GetAvailableReports", "GetRunHistory", "GetFingerprintRunHistory", "GetRunSummaries", "GetQuickTestHistory", "GetWorkspace", "GetCatalog", "GetReports", "GetCaseMatrix", "GetReportGeneration", "GetReportDetail", "ExportReport",
   "CompareReports", "GetCaseMatrixExport", "SaveCaseMatrixJSON", "SaveReportExport", "CopyReportPNG", "GetComparisons", "GetComparisonHistory", "LaunchJob", "GetJobs", "GetJob", "GetJobPerformanceResult", "ControlJob", "GetJobControls", "RetryJobControl", "GetQuickTask", "RememberQuickTaskCredential", "ForgetQuickTaskCredential",
   "CreateModel", "UpdateModel", "DeleteModel", "CreateChannel", "SaveQuickTestTarget",
   "UpdateChannel", "DeleteChannel", "CreateChannelModel", "UpdateChannelModel",
@@ -476,6 +486,12 @@ export function createFixtureClient(
     async getOverview() { return createOverviewSnapshot(workspace, catalogState, reports) },
     async getRunHistory(after) {
       const runs = workspace.runs.filter(run => !run.job_id).sort((a,b) => b.started_at.localeCompare(a.started_at) || b.id.localeCompare(a.id))
+      const offset = after ? runs.findIndex(run => run.id === after) + 1 : 0
+      return structuredClone({ schema_version: 1, runs: runs.slice(offset, offset + 25), next_cursor: offset + 25 < runs.length ? runs[offset + 24].id : "" })
+    },
+    async getFingerprintRunHistory(after) {
+      const runs = workspace.runs.filter(run => isFingerprintPlanID(run.plan_id))
+        .sort((a, b) => b.started_at.localeCompare(a.started_at) || b.id.localeCompare(a.id))
       const offset = after ? runs.findIndex(run => run.id === after) + 1 : 0
       return structuredClone({ schema_version: 1, runs: runs.slice(offset, offset + 25), next_cursor: offset + 25 < runs.length ? runs[offset + 24].id : "" })
     },
@@ -721,6 +737,7 @@ function createLazyFixtureClient(): DesktopClient {
     getAvailableReports: async ids => (await client).getAvailableReports(ids),
     getOverview: async () => (await client).getOverview(),
     getRunHistory: async after => (await client).getRunHistory(after),
+    getFingerprintRunHistory: async after => (await client).getFingerprintRunHistory(after),
     getRunSummaries: async ids => (await client).getRunSummaries(ids),
     getQuickTestHistory: async after => (await client).getQuickTestHistory(after),
     getWorkspace: async () => (await client).getWorkspace(),
@@ -947,6 +964,7 @@ function wailsClient(binding: WailsDesktopBinding): DesktopClient {
     }),
     getOverview: singleFlightRead(() => callBinding(() => binding.GetOverview(), parseOverview)),
     getRunHistory: after => callBinding(() => binding.GetRunHistory(after), value => parseRunHistoryPage(value, 25)),
+    getFingerprintRunHistory: after => callBinding(() => binding.GetFingerprintRunHistory(after), value => parseRunHistoryPage(value, 25)),
     getRunSummaries: ids => callBinding(() => binding.GetRunSummaries(JSON.stringify(ids)), value => parseRunHistoryPage(value, 100)),
     getQuickTestHistory: after => callBinding(() => binding.GetQuickTestHistory(after), parseQuickHistoryPage),
     getWorkspace: singleFlightRead(() =>
@@ -970,6 +988,18 @@ function wailsClient(binding: WailsDesktopBinding): DesktopClient {
 		getReportDetail: async (reportId) =>
 			callBinding(() => binding.GetReportDetail(reportId), parseReportDetail),
     compareReports: async (reportIDs, baselineID) => callBinding(() => binding.CompareReports(reportIDs, baselineID), parseReportComparison),
+    getModelFingerprint: async () => callBinding(async () => {
+      if (!binding.GetModelFingerprint) throw new DesktopClientError("reports_unavailable")
+      return binding.GetModelFingerprint()
+    }, parseFingerprintLibrary),
+    inspectFingerprintReport: async (reportID, record) => callBinding(async () => {
+      if (!binding.InspectFingerprintReport) throw new DesktopClientError("reports_unavailable")
+      return binding.InspectFingerprintReport(reportID, record)
+    }, value => {
+      const parsed = parseFingerprintInspection(value)
+      if (parsed.report_id !== reportID) throw new DesktopDataError("fingerprint report mismatch")
+      return parsed
+    }),
     getCaseMatrix: async request => callBinding(() => binding.GetCaseMatrix(request), parseCaseMatrix),
     getCaseMatrixExport: async (request, watermark) =>
       callBinding(() => binding.GetCaseMatrixExport(request, watermark), parseCaseMatrixExport),
@@ -1165,7 +1195,7 @@ function fixtureReportDetail(summary: ReportSnapshot["reports"][number]): Report
   {case_id:results[1].case_id,revision:1,key:"fixture-normal",name:"输出稳定性观察",dimension:"parameters",protocol:"openai-chat" as const,severity:"normal" as const,verification:{status:summary.passed ? "passed" as const : "failed" as const,passed:summary.passed ? 1 : 0,failed:summary.passed ? 0 : 1,observed:0,indeterminate:0},metrics:{e2e_ms:{value:180,samples:1,unit:"ms"}},summary_result:results[1],request_results:[results[1]]},
  ]
  return {
-  schema_version:1,source:"run",
+  schema_version:1,source:"run",summary,
   dimension_statistics:[
    {dimension:"parameters",case_count:1,passed_case_count:summary.passed ? 1 : 0,failed_case_count:summary.passed ? 0 : 1,observed_case_count:0,indeterminate_case_count:0,not_run_case_count:0,pass_rate_percent:summary.passed ? 100 : 0},
    {dimension:"protocol",case_count:1,passed_case_count:1,failed_case_count:0,observed_case_count:0,indeterminate_case_count:0,not_run_case_count:0,pass_rate_percent:100},
@@ -1458,6 +1488,7 @@ function isWorkspaceRun(value: unknown): boolean {
     (value.job_id === undefined || isUUID(value.job_id)) &&
     (value.protocol_comparison_id === undefined || isUUID(value.protocol_comparison_id)) &&
     (value.report_id === undefined || isUUID(value.report_id)) &&
+    (value.fingerprint_note === undefined || isFingerprintNote(value.fingerprint_note)) &&
     (value.suite_id === undefined || (value.source === "quick_task" && isUUID(value.suite_id))) &&
     isCaseProgress(value) &&
     isUUID(value.id) &&
@@ -1514,6 +1545,7 @@ function parseRun(value: unknown) {
     id: record.id as string,
     ...(record.job_id === undefined ? {} : { job_id: record.job_id as string }),
     ...(record.protocol_comparison_id === undefined ? {} : { protocol_comparison_id: record.protocol_comparison_id as string }),
+    ...(typeof record.fingerprint_note === "string" ? { fingerprint_note: record.fingerprint_note } : {}),
     ...(record.report_id === undefined ? {} : { report_id: record.report_id as string }),
     revision: record.revision as number,
     plan_id: record.plan_id as string,
