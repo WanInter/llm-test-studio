@@ -21,7 +21,7 @@
   <img src="assets/readme/hero.svg" width="100%" alt="Reuse JSON test cases across model channels, then compare reports with token timing and SLA results">
 </p>
 
-`v2.2.4` scores all 58 items of the Kimi K3.1 Pro full compatibility suite as required. The nine former observation items (the five sampling parameters `min_p`, `top_k`, `repetition_penalty`, `logit_bias`, `seed`, plus response fingerprint, conversation request id, background stream and compaction) now count as channel compatibility requirements with explicit pass conditions, and the five sampling parameter cases no longer send a fixed small output budget. v2.2.3 published only the Linux runner companion, so desktop users move from v2.2.2 straight to v2.2.4 and get this scoring with the desktop release. Frozen tasks and historical reports keep their original definitions and are not rescored; Case/Suite identities, the run protocol and data formats are unchanged. [v2.2.4 release notes](doc/releases/v2.2.4.md)
+`v2.3.0` syncs upstream `894x/llm-test-studio` v0.2.6: model fingerprint tests (V2/V3) with comparison matrices and report exports, Qwen 4 plus GLM 5.3 and DeepSeek V4.1 Flash protocol suites, and three-protocol comparisons that skip protocols without definitions. Assertions left without evidence because Chat Completions or Anthropic Messages output hit the requested token limit are now indeterminate (a CLI warning) instead of failed; frozen tasks and historical reports are not rescored. Remote fingerprint notes and two-protocol batches need the v2.3.0 runner. SQLite stays at v5 with no migration. [v2.3.0 release notes](doc/releases/v2.3.0.md)
 
 ## Desktop preview
 

@@ -21,7 +21,7 @@
   <img src="assets/readme/hero.svg" width="100%" alt="在不同模型渠道复用 JSON 测试用例，再对比报告中的 Token 时序和 SLA 结果">
 </p>
 
-`v2.2.4` 把「Kimi-Waninter-接口兼容性 · 全量测试」的 58 项全部改为必测：原 9 个观察项（5 项渠道采样参数 `min_p`、`top_k`、`repetition_penalty`、`logit_bias`、`seed`，以及响应指纹、会话标识、后台流和压缩产物）转入渠道兼容性，各有明确的通过条件；5 项采样参数用例不再发送固定的小额输出预算。v2.2.3 只发布了 Linux 执行节点 companion，桌面用户从 v2.2.2 直接升级到 v2.2.4 获得本次计分。已冻结的任务和历史报告沿用原定义，不重算；Case/Suite 身份、运行协议和数据格式不变。 [v2.2.4 发布说明](doc/releases/v2.2.4.md)
+`v2.3.0` 同步上游 `894x/llm-test-studio` v0.2.6：新增模型指纹测试（V2/V3）及对比矩阵和报告导出，新增 Qwen 4 与 GLM 5.3、DeepSeek V4.1 Flash 协议套件，三协议对比可跳过缺少定义的协议。Chat Completions 和 Anthropic Messages 输出达到请求的 Token 上限而无法验证的断言改为「待定」（CLI 计为警告），不再计失败；已冻结的任务和历史报告不重算。远程运行带备注的指纹任务或两路协议对比需要 v2.3.0 执行节点。SQLite 仍为 v5，无需迁移。 [v2.3.0 发布说明](doc/releases/v2.3.0.md)
 
 ## 桌面端预览
 
