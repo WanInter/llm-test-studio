@@ -12,7 +12,7 @@ import { readFingerprintMatrixRows, type FingerprintMatrixRow, type InspectFinge
 type ExportOperation = ReportExportFormat | "copy"
 
 export function FingerprintMatrixExport({
-  version, references, reports, visibleRows, inspect, saveReportExport, copyReportPNG, disabled,
+  version, references, reports, visibleRows, inspect, saveReportExport, copyReportPNG, disabled, scoringRule,
 }: {
   version: string
   references: FingerprintSnapshot[]
@@ -22,6 +22,7 @@ export function FingerprintMatrixExport({
   saveReportExport: DesktopClient["saveReportExport"]
   copyReportPNG?: DesktopClient["copyReportPNG"]
   disabled: boolean
+  scoringRule?: string
 }) {
   const { t, i18n } = useTranslation("shell", { keyPrefix: "fingerprint.matrix.export" })
   const [watermark, setWatermark] = useState(DEFAULT_REPORT_WATERMARK)
@@ -45,7 +46,8 @@ export function FingerprintMatrixExport({
       }
       const format = operation === "copy" ? "png" : operation
       const document = await exportFingerprintMatrixReport({
-        rows, references: [...columns.values()], version, watermark: watermark.trim() || DEFAULT_REPORT_WATERMARK, exportedAt: new Date().toISOString(),
+        rows, references: [...columns.values()], version, scoringRule,
+        watermark: watermark.trim() || DEFAULT_REPORT_WATERMARK, exportedAt: new Date().toISOString(),
       }, format, i18n)
       if (operation === "copy" && copyReportPNG) {
         await copyReportPNGToClipboard(document.blob, copyReportPNG)
