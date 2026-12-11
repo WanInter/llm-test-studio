@@ -21,7 +21,7 @@
   <img src="assets/readme/hero.svg" width="100%" alt="Reuse JSON test cases across model channels, then compare reports with token timing and SLA results">
 </p>
 
-`v2.3.0` syncs upstream `894x/llm-test-studio` v0.2.6: model fingerprint tests (V2/V3) with comparison matrices and report exports, Qwen 4 plus GLM 5.3 and DeepSeek V4.1 Flash protocol suites, and three-protocol comparisons that skip protocols without definitions. Assertions left without evidence because Chat Completions or Anthropic Messages output hit the requested token limit are now indeterminate (a CLI warning) instead of failed; frozen tasks and historical reports are not rescored. Remote fingerprint notes and two-protocol batches need the v2.3.0 runner. SQLite stays at v5 with no migration. [v2.3.0 release notes](doc/releases/v2.3.0.md)
+`v2.3.1` syncs upstream `894x/llm-test-studio` v0.2.6: model fingerprint tests (V2/V3) with comparison matrices and report exports, Qwen 4 plus GLM 5.3 and DeepSeek V4.1 Flash protocol suites, and three-protocol comparisons that skip protocols without definitions. Assertions left without evidence because Chat Completions or Anthropic Messages output hit the requested token limit are now indeterminate (a CLI warning) instead of failed; frozen tasks and historical reports are not rescored. Remote fingerprint notes and two-protocol batches need a v2.3.0 or later runner. SQLite stays at v5 with no migration. v2.3.0 published only the Linux runner companion; v2.3.1 builds with the patched Go 1.26.12 standard library, so desktop users move from v2.2.4 straight to v2.3.1. [v2.3.1 release notes](doc/releases/v2.3.1.md)
 
 ## Desktop preview
 
@@ -136,7 +136,7 @@ Desktop packages are available for Windows amd64 and macOS Universal (Intel and 
 
 ### Desktop
 
-Use Go 1.26.11, Node.js 24, pnpm 10.30.3, and Wails CLI v2.15.0. Run `wails version` and confirm it reports `v2.15.0` before building.
+Use Go 1.26.12, Node.js 24, pnpm 10.30.3, and Wails CLI v2.15.0. Run `wails version` and confirm it reports `v2.15.0` before building.
 
 ```bash
 go install github.com/wailsapp/wails/v2/cmd/wails@v2.15.0
