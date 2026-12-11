@@ -1,6 +1,6 @@
 # Compatibility and data upgrades / 兼容性与数据升级
 
-## v0.3.0 模型指纹 V4
+## v2.4.0 模型指纹 V4（2026-12-11，同步上游 v0.3.0）
 
 V4 新增独立 Suite、Plan 与 30 道清洗替换 Case（`data/cases/fingerprint-v4`），沿用 66 道 V2/V3 高区分探针、替换 30 道低区分或仅区分非思考模式的探针，改为 96 题各采样 10 次，默认用于新的快速指纹测试。V1–V3 的已发布 ID、请求定义、采样数、历史快照和参考文件均不变；V2、V3 仍可主动选择。没有 SQLite、Plan 文件、运行快照或 runner 协议迁移。
 

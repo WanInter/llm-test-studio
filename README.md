@@ -21,7 +21,7 @@
   <img src="assets/readme/hero.svg" width="100%" alt="Reuse JSON test cases across model channels, then compare reports with token timing and SLA results">
 </p>
 
-`v2.3.1` syncs upstream `894x/llm-test-studio` v0.2.6: model fingerprint tests (V2/V3) with comparison matrices and report exports, Qwen 4 plus GLM 5.3 and DeepSeek V4.1 Flash protocol suites, and three-protocol comparisons that skip protocols without definitions. Assertions left without evidence because Chat Completions or Anthropic Messages output hit the requested token limit are now indeterminate (a CLI warning) instead of failed; frozen tasks and historical reports are not rescored. Remote fingerprint notes and two-protocol batches need a v2.3.0 or later runner. SQLite stays at v5 with no migration. v2.3.0 published only the Linux runner companion; v2.3.1 builds with the patched Go 1.26.12 standard library, so desktop users move from v2.2.4 straight to v2.3.1. [v2.3.1 release notes](doc/releases/v2.3.1.md)
+`v2.4.0` syncs upstream `894x/llm-test-studio` v0.3.0: fingerprint V4 becomes the default quick-test set with 96 probes sampled 10 times (960 requests), 11 official 960-sample baselines, and 55 pairwise reference comparisons in the built-in matrix. Reports add weighted category radars, an in-app scoring guide, and continuous single-image PNG matrix exports. v2.3.1 upgrades directly; SQLite stays at v5 with no migration, V1–V3 history stays viewable, and V4 reports stay hidden from older builds. Remote V4 quick tests need a v2.4.0 or later runner. [v2.4.0 release notes](doc/releases/v2.4.0.md)
 
 ## Desktop preview
 
