@@ -21,7 +21,7 @@
   <img src="assets/readme/hero.svg" width="100%" alt="Reuse JSON test cases across model channels, then compare reports with token timing and SLA results">
 </p>
 
-`v2.4.0` syncs upstream `894x/llm-test-studio` v0.3.0: fingerprint V4 becomes the default quick-test set with 96 probes sampled 10 times (960 requests), 11 official 960-sample baselines, and 55 pairwise reference comparisons in the built-in matrix. Reports add weighted category radars, an in-app scoring guide, and continuous single-image PNG matrix exports. v2.3.1 upgrades directly; SQLite stays at v5 with no migration, V1–V3 history stays viewable, and V4 reports stay hidden from older builds. Remote V4 quick tests need a v2.4.0 or later runner. [v2.4.0 release notes](doc/releases/v2.4.0.md)
+`v2.5.0` is a desktop experience update: Quick Test opens by default at startup, and navigation, overlays, task feedback, selection controls and workspace content now share motion feedback that follows reduced-motion preferences. Motion only affects presentation, so tasks, reports, exports and stored data behave as before. v2.4.0 upgrades directly; SQLite stays at v5, data formats are unchanged and the runner protocol is unchanged, so remote runners do not need an upgrade. [v2.5.0 release notes](doc/releases/v2.5.0.md)
 
 ## Desktop preview
 
