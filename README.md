@@ -21,7 +21,7 @@
   <img src="assets/readme/hero.svg" width="100%" alt="Reuse JSON test cases across model channels, then compare reports with token timing and SLA results">
 </p>
 
-`v2.5.0` is a desktop experience update: Quick Test opens by default at startup, and navigation, overlays, task feedback, selection controls and workspace content now share motion feedback that follows reduced-motion preferences. Motion only affects presentation, so tasks, reports, exports and stored data behave as before. v2.4.0 upgrades directly; SQLite stays at v5, data formats are unchanged and the runner protocol is unchanged, so remote runners do not need an upgrade. [v2.5.0 release notes](doc/releases/v2.5.0.md)
+`v2.6.0` is a performance preset update: built-in Quick Test performance presets are replaced with six fixed-rate load tests across OpenAI Chat, OpenAI Responses and Anthropic Messages. Uncached and cached tiers cover 20, 40 and 80 RPS with a 4K-token input target and a 500-token output cap, and the shared in-flight input budget for independently generating inputs rises from 2 million to 8 million tokens. Old preset IDs are removed from the candidate list but remain readable by ID. v2.5.0 upgrades directly; SQLite stays at v5, data formats, user plans, history and reports are unchanged, and the remote input budget depends on the runner version, so upgrading remote runners to v2.6.0 is recommended. [v2.6.0 release notes](doc/releases/v2.6.0.md)
 
 ## Desktop preview
 
