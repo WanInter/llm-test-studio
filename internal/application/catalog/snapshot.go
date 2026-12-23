@@ -15,10 +15,11 @@ import (
 type Scope string
 
 const (
-	ScopeAll         Scope = "all"
-	ScopeConnections Scope = "connections"
-	ScopeDefinitions Scope = "definitions"
-	ScopeQuickTest   Scope = "quick_test"
+	ScopeAll          Scope = "all"
+	ScopeConnections  Scope = "connections"
+	ScopeDefinitions  Scope = "definitions"
+	ScopeQuickOptions Scope = "quick_options"
+	ScopeQuickTest    Scope = "quick_test"
 )
 
 func (service *Service) Snapshot(ctx context.Context, scope Scope) (Snapshot, error) {
@@ -27,7 +28,7 @@ func (service *Service) Snapshot(ctx context.Context, scope Scope) (Snapshot, er
 		return Snapshot{}, err
 	}
 	switch scope {
-	case ScopeAll, ScopeConnections, ScopeDefinitions, ScopeQuickTest:
+	case ScopeAll, ScopeConnections, ScopeDefinitions, ScopeQuickTest, ScopeQuickOptions:
 	default:
 		return Snapshot{}, ErrInvalid
 	}
@@ -37,7 +38,7 @@ func (service *Service) Snapshot(ctx context.Context, scope Scope) (Snapshot, er
 	testCases := []domain.TestCase{}
 	suites := []domain.Suite{}
 	plans := []domain.Plan{}
-	if scope != ScopeDefinitions {
+	if scope != ScopeDefinitions && scope != ScopeQuickOptions {
 		models, err = service.repository.ListModels(ctx)
 		if err != nil {
 			return Snapshot{}, service.portError(ctx, err)
@@ -89,8 +90,62 @@ func (service *Service) Snapshot(ctx context.Context, scope Scope) (Snapshot, er
 	if err != nil {
 		return Snapshot{}, err
 	}
+	if scope == ScopeQuickOptions {
+		// Resolve the same validated and sorted catalog, but do not send full
+		// protocol bodies to a form that only previews the suite members.
+		snapshot.CaseLabels = make([]CaseLabel, 0, len(snapshot.TestCases))
+		for _, item := range snapshot.TestCases {
+			snapshot.CaseLabels = append(snapshot.CaseLabels, CaseLabel{ID: item.ID, Key: item.Key, Name: item.Name})
+		}
+		snapshot.CaseInputDefaults, snapshot.CaseOperations, err = quickCaseOptions(snapshot.TestCases)
+		if err != nil {
+			return Snapshot{}, err
+		}
+		snapshot.TestCases = []TestCaseSummary{}
+	}
 	snapshot.CaseTypes = service.caseTypes.Descriptors()
 	return snapshot, nil
+}
+
+// quickCaseOptions keeps the declared input defaults and non-default operations
+// Quick Test displays, without the rest of each definition.
+func quickCaseOptions(testCases []TestCaseSummary) (
+	map[string]map[domain.Protocol]map[string]json.RawMessage, map[string]map[domain.Protocol]string, error,
+) {
+	operations := map[string]map[domain.Protocol]string{}
+	result := map[string]map[domain.Protocol]map[string]json.RawMessage{}
+	for _, item := range testCases {
+		for protocol, raw := range item.Definitions {
+			var spec struct {
+				Operation string `json:"operation"`
+				Inputs    map[string]struct {
+					Default json.RawMessage `json:"default"`
+				} `json:"inputs"`
+			}
+			if err := json.Unmarshal(raw, &spec); err != nil {
+				return nil, nil, fmt.Errorf("%w: read quick options of test case %q: %v", ErrCorrupt, item.ID, err)
+			}
+			if spec.Operation != "" {
+				if operations[item.ID] == nil {
+					operations[item.ID] = map[domain.Protocol]string{}
+				}
+				operations[item.ID][protocol] = spec.Operation
+			}
+			for name, input := range spec.Inputs {
+				if input.Default == nil {
+					continue
+				}
+				if result[item.ID] == nil {
+					result[item.ID] = map[domain.Protocol]map[string]json.RawMessage{}
+				}
+				if result[item.ID][protocol] == nil {
+					result[item.ID][protocol] = map[string]json.RawMessage{}
+				}
+				result[item.ID][protocol][name] = input.Default
+			}
+		}
+	}
+	return result, operations, nil
 }
 
 func (service *Service) ListModels(ctx context.Context) ([]ModelSummary, error) {

@@ -32,7 +32,7 @@ import { ScrollArea } from "@/components/ui/scroll-area"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { Spinner } from "@/components/ui/spinner"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import type { CatalogProtocol, CatalogSnapshot, CatalogSuite, SaveQuickTestTargetCommand, SavedQuickTestTarget } from "@/features/catalog/data"
+import { caseInputDefaults, type CatalogProtocol, type CatalogSnapshot, type CatalogSuite, type SaveQuickTestTargetCommand, type SavedQuickTestTarget } from "@/features/catalog/data"
 import { DEFAULT_CASE_CONCURRENCY, isRunActive, type WorkspaceSnapshot } from "@/features/runs/data"
 import { CaseConcurrencyField } from "@/features/runs/case-concurrency-field"
 import type { ReportSnapshot } from "@/features/reports/data"
@@ -322,9 +322,11 @@ function QuickTaskContent({
   const protocol = mode === "performance" ? selectedProtocol : draft.task?.protocol ?? selectedProtocol
   const performancePlans = catalog.plans.filter(plan => plan.performance && plan.protocol === protocol)
   const currentTasks = catalog.suites.filter(item => item.protocol === protocol)
-  const casesByID = useMemo(() => new Map(catalog.test_cases.map(item => [item.id, item])), [catalog.test_cases])
+  const caseLabels = catalog.case_labels ?? catalog.test_cases
+  const casesByID = useMemo(() => new Map(caseLabels.map(item => [item.id, item])), [caseLabels])
+  const caseDefaults = useMemo(() => catalog.case_input_defaults ?? caseInputDefaults(catalog.test_cases), [catalog.case_input_defaults, catalog.test_cases])
   const task = currentTasks.find((item) => item.id === draft.task?.id) ?? draft.task ?? currentTasks[0]
-  const inputDefaults = task ? taskInputDefaults(task, casesByID) : undefined
+  const inputDefaults = task ? taskInputDefaults(task, caseDefaults) : undefined
   const hasFileInputs = task?.inputs.some(input => input.type === "file") ?? false
   const fileCoordinator = {
     begin: () => {
@@ -806,18 +808,18 @@ function QuickTaskContent({
     <main className="flex min-h-0 min-w-0 flex-1 flex-col" aria-label={t("title")}>
       {functionalJobs.map(entry =>
         <QuickTaskJobObserver key={entry.job.job_id} client={actions} jobID={entry.job.job_id} onChange={receiveFunctionalJob}
-          onControls={receiveControls}
+          commandID={submittedControls[entry.job.job_id]?.command_id} onControls={receiveControls}
           waitingForReport={!history.find(item => item.jobID === entry.job.job_id)?.reportID} />)}
       {historicalProtocolJobs.map(jobID =>
         <QuickTaskJobObserver key={jobID} client={actions} jobID={jobID} onChange={receiveHistoricalJob}
-          onControls={receiveControls} waitingForReport />)}
+          commandID={submittedControls[jobID]?.command_id} onControls={receiveControls} waitingForReport />)}
       {historicalActiveJobs.map(run =>
         <QuickTaskJobObserver key={run.job_id} client={actions} jobID={run.job_id!} onChange={receiveHistoricalJob}
-          onControls={receiveControls}
+          commandID={submittedControls[run.job_id!]?.command_id} onControls={receiveControls}
           waitingForReport={!run.report_id} />)}
       {performanceHistory.filter(item => !hidden.jobs.has(item.jobID ?? item.id) && !hidden.reports.has(item.reportID ?? "")).map(item =>
         <QuickTaskJobObserver key={item.id} client={actions} jobID={item.id} onChange={performanceJobChanged} onArchived={onPerformanceArchived}
-          onControls={receiveControls}
+          commandID={submittedControls[item.id]?.command_id} onControls={receiveControls}
           waitingForReport={!availableReportIDs.has(item.reportID ?? "") && !reports.reports.some(report => report.id === item.reportID) && !unavailableReports.has(item.id)} onUnavailable={reportUnavailable} />)}
       <div className="grid min-h-0 min-w-0 flex-1 grid-cols-[240px_minmax(0,1fr)] gap-4 p-4 xl:grid-cols-[256px_minmax(0,1fr)] overflow-hidden">
         <aside className="flex min-h-0 min-w-0 flex-col" aria-label={t("workspace.history")}>
@@ -1183,14 +1185,15 @@ function CatalogStatus({ resource, kind }: { resource: CatalogResource; kind: "c
   </Tooltip></TooltipProvider>
 }
 // Keep unselected submissions observable without mounting a second details panel.
-function QuickTaskJobObserver({ client, jobID, onChange, onArchived, waitingForReport, onUnavailable, onControls }: {
+function QuickTaskJobObserver({ client, jobID, commandID, onChange, onArchived, waitingForReport, onUnavailable, onControls }: {
   client: JobClient; jobID: string; onChange: (job: JobView) => void
   onArchived?: (id: string) => void | Promise<void>
+  commandID?: string
   waitingForReport: boolean
   onUnavailable?: (id: string) => void
   onControls: (job: JobView, commands: ControlView[]) => void
 }) {
-  const { job, result, controlSummary } = useJobObservation(client, jobID, "", 0, waitingForReport)
+  const { job, result, controlSummary } = useJobObservation(client, jobID, "", commandID ?? "", waitingForReport)
   const archived = result?.observation?.report.archived ? result.observation.report.report_id : undefined
   const notifiedArchive = useRef("")
   useEffect(() => { if (job) onChange(job) }, [job, onChange])

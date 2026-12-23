@@ -1,6 +1,6 @@
 import { translateDesktop as tx } from "@/i18n/runtime"
 import type { QuickTestAddressMode } from "./data"
-import type { CatalogSnapshot, CatalogSuite } from "@/features/catalog/data"
+import { caseOperations, type CatalogSnapshot, type CatalogSuite } from "@/features/catalog/data"
 import { PROTOCOLS } from "@/features/catalog/protocols"
 
 export function connectionURLHint(
@@ -82,9 +82,9 @@ export function resolveConnectionURL(
 export function taskConnectionURLs(address: string, task: CatalogSuite | undefined, catalog: CatalogSnapshot) {
   if (!task) return []
   const descriptor = PROTOCOLS.find((protocol) => protocol.id === task.protocol)!
+  const operations = catalog.case_operations ?? caseOperations(catalog.test_cases)
   const paths = task.cases.map(({ case_id }) => {
-    const testCase = catalog.test_cases.find((item) => item.id === case_id)
-    const operation = testCase?.definitions[task.protocol]?.operation ?? ""
+    const operation = operations[case_id]?.[task.protocol] ?? ""
     return descriptor.request_paths.find((route) => route.operation === operation)?.path
   }).filter((path): path is NonNullable<typeof path> => !!path)
   if (!paths.length) paths.push(descriptor.request_paths[0].path)
