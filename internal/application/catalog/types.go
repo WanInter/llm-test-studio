@@ -20,8 +20,13 @@ type Snapshot struct {
 	Channels      []ChannelSummary       `json:"channels"`
 	ChannelModels []ChannelModelSummary  `json:"channel_models"`
 	TestCases     []TestCaseSummary      `json:"test_cases"`
-	Suites        []SuiteSummary         `json:"suites"`
-	Plans         []PlanSummary          `json:"plans"`
+	CaseLabels    []CaseLabel            `json:"case_labels,omitempty"`
+	// CaseOperations holds non-default operations by Case ID and protocol.
+	CaseOperations map[string]map[domain.Protocol]string `json:"case_operations,omitempty"`
+	// CaseInputDefaults holds declared defaults by Case ID, protocol and input.
+	CaseInputDefaults map[string]map[domain.Protocol]map[string]json.RawMessage `json:"case_input_defaults,omitempty"`
+	Suites            []SuiteSummary                                            `json:"suites"`
+	Plans             []PlanSummary                                             `json:"plans"`
 }
 
 type ModelSummary struct {
@@ -50,6 +55,13 @@ type ChannelModelSummary struct {
 	ModelID           string            `json:"model_id"`
 	UpstreamModelName string            `json:"upstream_model_name"`
 	Protocols         []domain.Protocol `json:"protocols"`
+}
+
+// CaseLabel is the complete Case information used in a Suite option preview.
+type CaseLabel struct {
+	ID   string `json:"id"`
+	Key  string `json:"key"`
+	Name string `json:"name"`
 }
 
 type TestCaseSummary struct {

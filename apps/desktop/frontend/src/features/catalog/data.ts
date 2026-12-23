@@ -170,9 +170,40 @@ export interface CatalogActions {
   deletePlan(command: DeleteCommand): Promise<CatalogSnapshot>
 }
 
-export type CatalogScope = "all" | "connections" | "definitions" | "quick_test"
+export type CatalogScope = "all" | "connections" | "definitions" | "quick_test" | "quick_options"
+export type CaseLabel = Pick<CatalogTestCase, "id" | "key" | "name">
+export type CaseInputDefaults = Record<string, Partial<Record<CatalogProtocol, Record<string, CatalogPlanParameterValue>>>>
+
+export type CaseOperations = Record<string, Partial<Record<CatalogProtocol, string>>>
+
+export function caseOperations(cases: readonly CatalogTestCase[]): CaseOperations {
+  return Object.fromEntries(cases.flatMap(({ id, definitions }) => {
+    const operations = Object.entries(definitions).flatMap(([protocol, { operation }]) =>
+      typeof operation === "string" && operation ? [[protocol, operation]] : [])
+    return operations.length ? [[id, Object.fromEntries(operations)]] : []
+  }))
+}
+
+export function caseInputDefaults(cases: readonly CatalogTestCase[]): CaseInputDefaults {
+  return Object.fromEntries(cases.flatMap(({ id, definitions }) => {
+    const protocols = Object.entries(definitions).flatMap(([protocol, spec]) => {
+      const inputs = isRecord(spec.inputs) ? Object.entries(spec.inputs) : []
+      const defaults = inputs.flatMap(([name, input]) => isRecord(input) && isJSONValue(input.default) ? [[name, input.default]] : [])
+      return defaults.length ? [[protocol, Object.fromEntries(defaults)]] : []
+    })
+    return protocols.length ? [[id, Object.fromEntries(protocols)]] : []
+  }))
+}
 
 export function selectCatalog(catalog: CatalogSnapshot, scope: CatalogScope): CatalogSnapshot {
+  if (scope === "quick_options") {
+    return {
+      ...EMPTY_CATALOG, case_types: catalog.case_types, suites: catalog.suites,
+      case_labels: catalog.case_labels ?? catalog.test_cases.map(({ id, key, name }) => ({ id, key, name })),
+      case_input_defaults: catalog.case_input_defaults ?? caseInputDefaults(catalog.test_cases),
+      case_operations: catalog.case_operations ?? caseOperations(catalog.test_cases),
+    }
+  }
   return {
     ...catalog,
     models: scope === "definitions" ? [] : catalog.models,
@@ -191,6 +222,9 @@ export interface CatalogSnapshot {
   channels: CatalogChannel[]
   channel_models: CatalogChannelModel[]
   test_cases: CatalogTestCase[]
+  case_labels?: CaseLabel[]
+  case_input_defaults?: CaseInputDefaults
+  case_operations?: CaseOperations
   suites: CatalogSuite[]
   plans: CatalogPlan[]
 }
@@ -222,6 +256,21 @@ export function parseCatalogSnapshot(value: unknown): CatalogSnapshot {
     throw new DesktopDataError(tx("desktop:catalog_invalid_desktop_catalog_structure"))
   }
 
+  const labels = value.case_labels
+  if (labels !== undefined && (!Array.isArray(labels) || value.test_cases.length > 0 ||
+    labels.some(item => !isRecord(item) || !isUUID(item.id) || !isSafeCaseKey(item.key) || !isNonBlank(item.name) ||
+      Object.keys(item).some(key => !["id", "key", "name"].includes(key))) ||
+    new Set(labels.map(item => item.id)).size !== labels.length)) {
+    throw new DesktopDataError(tx("desktop:catalog_invalid_desktop_catalog_test_case_data"))
+  }
+  const inputDefaults = value.case_input_defaults
+  if (inputDefaults !== undefined && (!Array.isArray(labels) || !isCaseInputDefaults(inputDefaults, new Set(labels.map(item => item.id))))) {
+    throw new DesktopDataError(tx("desktop:catalog_invalid_desktop_catalog_test_case_data"))
+  }
+  const operations = value.case_operations
+  if (operations !== undefined && (!Array.isArray(labels) || !isCaseOperations(operations, new Set(labels.map(item => item.id))))) {
+    throw new DesktopDataError(tx("desktop:catalog_invalid_desktop_catalog_test_case_data"))
+  }
   const caseTypes = value.case_types.map(parseCaseTypeDescriptor)
   const models = value.models.map(parseModel)
   const channels = value.channels.map(parseChannel)
@@ -276,6 +325,9 @@ export function parseCatalogSnapshot(value: unknown): CatalogSnapshot {
     channels,
     channel_models: channelModels,
     test_cases: testCases,
+    ...(labels === undefined ? {} : { case_labels: labels.map(({ id, key, name }) => ({ id, key, name })) }),
+    ...(inputDefaults === undefined ? {} : { case_input_defaults: structuredClone(inputDefaults) }),
+    ...(operations === undefined ? {} : { case_operations: structuredClone(operations) }),
     suites,
     plans,
   }
@@ -391,6 +443,16 @@ function parseTestCase(value: unknown): CatalogTestCase {
 export function isCaseDefinitions(value: unknown): value is CaseDefinitions {
   if (!isRecord(value) || Object.keys(value).length === 0) return false
   return Object.entries(value).every(([protocol, spec]) => isProtocol(protocol) && isCaseSpec(spec))
+}
+
+function isCaseInputDefaults(value: unknown, caseIDs: ReadonlySet<string>): value is CaseInputDefaults {
+  return isRecord(value) && Object.entries(value).every(([id, protocols]) => caseIDs.has(id) && isRecord(protocols) &&
+    Object.entries(protocols).every(([protocol, inputs]) => isProtocol(protocol) && isRecord(inputs) && Object.values(inputs).every(isJSONValue)))
+}
+
+function isCaseOperations(value: unknown, caseIDs: ReadonlySet<string>): value is CaseOperations {
+  return isRecord(value) && Object.entries(value).every(([id, protocols]) => caseIDs.has(id) && isRecord(protocols) &&
+    Object.entries(protocols).every(([protocol, operation]) => isProtocol(protocol) && isNonBlank(operation)))
 }
 
 export function isEvidenceGate(value: unknown): value is CatalogEvidenceGate {

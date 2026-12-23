@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { connectionURLHint, resolveConnectionURL, taskConnectionURLs } from "./connection-url"
+import { selectCatalog } from "@/features/catalog/data"
 import { FIXTURE_CATALOG } from "@/test/workspace-fixtures"
 
 describe("connectionURLHint", () => {
@@ -44,7 +45,7 @@ describe("connection path completion", () => {
       ...FIXTURE_CATALOG.test_cases[index],
       definitions: { "openai-chat": { ...FIXTURE_CATALOG.test_cases[0].definitions["openai-chat"], operation } },
     }))
-    const catalog = { ...FIXTURE_CATALOG, test_cases: cases }
+    const catalog = selectCatalog({ ...FIXTURE_CATALOG, test_cases: cases }, "quick_options")
     const task = { ...catalog.suites[0], protocol: "openai-chat" as const, cases: cases.map(({ id }) => ({ case_id: id })) }
     for (const address of ["/proxy/v1", "/proxy/v1/chat/completions", "/proxy/chat/completions"]) {
       const paths = taskConnectionURLs(`https://example.test${address}`, task, catalog).map(({ endpoint }) => endpoint)

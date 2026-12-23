@@ -1,10 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react"
 import { describe, expect, it } from "vitest"
-import type { CatalogSuite, CatalogTestCase } from "@/features/catalog/data"
+import { caseInputDefaults, type CatalogSuite, type CatalogTestCase } from "@/features/catalog/data"
 import { FIXTURE_CATALOG } from "@/test/workspace-fixtures"
 import { createTaskDraft, decodeTaskDraft, encodeTaskDraft, quickTaskCommand } from "./task-draft"
-import { taskInputDefaults } from "./task-input-defaults"
+import { taskInputDefaults as inputDefaults } from "./task-input-defaults"
 import { TaskInputEditor } from "./task-input-editor"
 
 const [first, second] = FIXTURE_CATALOG.test_cases
@@ -14,6 +14,9 @@ const suite: CatalogSuite = {
   ...FIXTURE_CATALOG.suites[0], protocol: "openai-chat", case_count: bindings.length, cases: bindings.map(({ case_id }) => ({ case_id })),
   inputs: [input],
 }
+
+const taskInputDefaults = (task: CatalogSuite, cases: ReadonlyMap<string, CatalogTestCase>) =>
+  inputDefaults(task, caseInputDefaults([...cases.values()]))
 
 describe("quick task input defaults", () => {
   it("uses the bound member and selected protocol, treats reordered JSON object keys as equal, and prefers an explicit Suite default", () => {

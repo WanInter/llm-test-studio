@@ -24,6 +24,38 @@ describe("reference-only protocol catalog", () => {
     expect(() => parseCatalogSnapshot(catalog)).toThrow()
   })
 
+  it("reads compact previews without accepting partial Case definitions or ambiguous labels", () => {
+    const projected = selectCatalog(FIXTURE_CATALOG, "quick_options")
+    const first = FIXTURE_CATALOG.test_cases[0]
+    const label = { id: first.id, key: first.key, name: first.name }
+    expect(projected.test_cases).toEqual([])
+    expect(projected.suites).toEqual(FIXTURE_CATALOG.suites)
+    expect(parseCatalogSnapshot(projected).case_labels?.[0]).toEqual(label)
+    for (const labels of [null, {}, [label, label], [{ ...label, id: "bad" }], [{ ...label, definitions: {} }]]) {
+      expect(() => parseCatalogSnapshot({ ...projected, case_labels: labels })).toThrow()
+    }
+    expect(() => parseCatalogSnapshot({ ...FIXTURE_CATALOG, case_labels: [label] })).toThrow()
+  })
+
+  it("keeps declared input defaults in the compact scope and rejects malformed ones", () => {
+    const catalog = structuredClone(FIXTURE_CATALOG)
+    const { id, definitions } = catalog.test_cases[0]
+    definitions["openai-chat"]!.inputs = { flag: { type: "boolean", default: false }, empty: { type: "object", default: null }, bare: { type: "string" } }
+    definitions["openai-chat"]!.operation = "models.list"
+    const projected = selectCatalog(catalog, "quick_options")
+    expect(projected.case_operations).toEqual({ [id]: { "openai-chat": "models.list" } })
+    expect(projected.case_input_defaults?.[id]?.["openai-chat"]).toEqual({ flag: false, empty: null })
+    expect(parseCatalogSnapshot(projected)).toEqual(projected)
+    const unknownCase = "123e4567-e89b-42d3-a456-426614174099"
+    for (const defaults of [null, [], { [unknownCase]: {} }, { [id]: { unknown: {} } }, { [id]: { "openai-chat": [] } }]) {
+      expect(() => parseCatalogSnapshot({ ...projected, case_input_defaults: defaults })).toThrow()
+    }
+    expect(() => parseCatalogSnapshot({ ...catalog, case_input_defaults: {} })).toThrow()
+    for (const operations of [null, { [unknownCase]: {} }, { [id]: { "openai-chat": "" } }]) {
+      expect(() => parseCatalogSnapshot({ ...projected, case_operations: operations })).toThrow()
+    }
+  })
+
   it("preserves optional case descriptions and accepts existing cases without the field", () => {
     const catalog = structuredClone(FIXTURE_CATALOG)
     delete catalog.test_cases[0].description

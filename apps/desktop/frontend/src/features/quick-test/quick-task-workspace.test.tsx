@@ -9,7 +9,7 @@ import { BUILTIN_CATALOG } from "@/features/catalog/builtin-catalog.fixture"
 import { createTaskDraft, type TaskDraft } from "./task-draft"
 import { QuickTaskWorkspace, type QuickTaskJobEntry } from "./quick-task-workspace"
 import { controlFixture, executionClient, jobFixture, submissionFixture } from "@/test/jobs-fixture"
-import type { CatalogSuite } from "@/features/catalog/data"
+import { parseCatalogSnapshot, selectCatalog, type CatalogSuite } from "@/features/catalog/data"
 import { FILE_CATALOG, FILE_SELECTION, FILE_SUITE } from "@/test/local-file-fixture"
 import type { QuickPerformanceCommand } from "./data"
 
@@ -145,7 +145,7 @@ describe("Suite quick task workspace", () => {
     const user = userEvent.setup()
     const suite = BUILTIN_CATALOG.suites.find(item => item.key === "openai-chat.named-compat.kimi-k3.1-pro")!
     const other = FIXTURE_CATALOG.suites[1]
-    const catalog = { ...BUILTIN_CATALOG, suites: [suite, other] }
+    const catalog = parseCatalogSnapshot(selectCatalog({ ...BUILTIN_CATALOG, suites: [suite, other] }, "quick_options"))
     const actions = setup({ ...createTaskDraft(other), model: "compat-model", base_url: "https://gateway.example.test", api_key: "fixture-key" },
       undefined, undefined, catalog, undefined, suite)
     const choose = async (task: CatalogSuite) => {
@@ -203,9 +203,9 @@ describe("Suite quick task workspace", () => {
     const user = userEvent.setup()
     const suite = BUILTIN_CATALOG.suites.find(item => item.key === "openai-chat.named-compat.kimi-k3.1-pro")!
     const run = { ...FIXTURE_WORKSPACE.runs[0], source: "quick_task" as const, plan_name: "Prior compatibility run" }
-    const catalog = { ...BUILTIN_CATALOG, suites: [suite, FIXTURE_CATALOG.suites[1]] }
+    const catalog = selectCatalog({ ...BUILTIN_CATALOG, suites: [suite, FIXTURE_CATALOG.suites[1]] }, "quick_options")
     const actions = setup(createTaskDraft(suite), undefined, { ...FIXTURE_WORKSPACE, runs: [run] },
-      { ...catalog, test_cases: [] }, undefined, suite)
+      { ...catalog, case_labels: [], case_input_defaults: {} }, undefined, suite)
     actions.getQuickTask.mockResolvedValue({ schema_version: 1, run_id: run.id, suite, model: "prior-model", base_url: "https://gateway.example.test",
       seed: 1, request_timeout_seconds: 60, case_concurrency: 4, inputs: { prompt_cache_key: "prior-cache-key" } })
     await user.click(screen.getByRole("button", { name: "更多操作 Prior compatibility run" }))
@@ -264,7 +264,9 @@ describe("Suite quick task workspace", () => {
     const history = screen.getByRole("list", { name: "测试记录" })
     const cancel = within(history).getByRole("button", { name: `取消测试 ${task.name}` })
     await waitFor(() => expect(cancel).toBeEnabled())
+    const previousReads = actions.getJobControls.mock.calls.length
     await user.click(cancel)
+    expect(actions.getJobControls.mock.calls.length).toBeGreaterThan(previousReads)
     expect(actions.controlJob).toHaveBeenCalledExactlyOnceWith({ job_id: accepted.job_id, kind: "cancel", expected_revision: 1 })
     expect(actions.getJobs).not.toHaveBeenCalled()
     expect(cancel).toBeDisabled()
