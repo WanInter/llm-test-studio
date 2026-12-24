@@ -169,6 +169,8 @@
   },
   "task": {
     "choose": "请选择测试任务。",
+    "retired": "该测试任务已下线，请重新选择。",
+    "retiredLabel": "已下线",
     "numberRequired": "请输入有效数字。",
     "seedInvalid": "需非负整数",
     "timeoutInvalid": "需至少 0.001s",

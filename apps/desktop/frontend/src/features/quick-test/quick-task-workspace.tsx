@@ -355,6 +355,7 @@ function QuickTaskContent({
     task && !currentTasks.some((item) => taskKey(item) === taskKey(task))
       ? [task, ...currentTasks]
       : currentTasks
+  const retiredTask = tasksReady && !!task && !currentTasks.some((item) => item.id === task.id)
   const channels = catalog.channels.filter(
     (channel) =>
       channel.enabled && channel.credential_configured,
@@ -572,6 +573,7 @@ function QuickTaskContent({
       { ...form, task: currentTasks.find((item) => item.id === task?.id) ?? null },
       caseConcurrency,
     )
+    if (retiredTask) checked.errors.task = t("task.retired")
     if (missingChannel) checked.errors.channel_id = t("task.missingChannel")
     const configuredMappings = catalog.channel_models.filter(mapping => mapping.channel_id === form.channel_id && mapping.upstream_model_name === form.model.trim())
     const missingProtocols = (comparing ? runnableComparisonProtocols(preview.data) : [protocol])
@@ -899,7 +901,9 @@ function QuickTaskContent({
                       placeholder={mode === "performance" ? t("performance.choosePlan") : t("task.choose")}
                       options={mode === "performance" ? performancePlans.map(plan => ({ value: plan.id, label: plan.name })) : tasks.map((item) => ({
                         value: taskKey(item),
-                        label: `${item.name} · ${t("task.caseCount", { count: item.case_count })}`,
+                        label: retiredTask && item === task
+                          ? `${item.name} · ${t("task.retiredLabel")}`
+                          : `${item.name} · ${t("task.caseCount", { count: item.case_count })}`,
                       }))}
                       renderOptionPreview={value => {
                         if (mode === "performance") {

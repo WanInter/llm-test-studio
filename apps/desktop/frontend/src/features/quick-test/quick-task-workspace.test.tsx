@@ -1073,6 +1073,19 @@ describe("Suite quick task workspace", () => {
     expect(screen.getByRole("combobox", { name: "从渠道填充" })).toHaveFocus()
     expect(actions.launchJob).not.toHaveBeenCalled()
   })
+  it("marks a saved task that left the catalog as retired and asks for another one", async () => {
+    const user = userEvent.setup()
+    const actions = setup({
+      ...createTaskDraft({ ...task, id: "123e4567-e89b-42d3-a456-426614174098" }),
+      base_url: "https://example.test",
+      api_key: "temporary-key",
+      model: "model",
+    })
+    expect(screen.getByRole("combobox", { name: "测试任务" })).toHaveValue(`${task.name} · 已下线`)
+    await user.click(screen.getByRole("button", { name: "开启功能测试" }))
+    expect(screen.getByText("该测试任务已下线，请重新选择。")).toBeInTheDocument()
+    expect(actions.launchJob).not.toHaveBeenCalled()
+  })
   it("remembers a tested temporary connection explicitly, reuses its reference, and forgets it", async () => {
     const user = userEvent.setup()
     const actions = setup({

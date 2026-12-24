@@ -169,6 +169,8 @@
   },
   "task": {
     "choose": "Choose a test task.",
+    "retired": "This test task has been retired. Choose another one.",
+    "retiredLabel": "Retired",
     "numberRequired": "Enter a valid number.",
     "seedInvalid": "Integer ≥ 0",
     "timeoutInvalid": "At least 0.001s",
